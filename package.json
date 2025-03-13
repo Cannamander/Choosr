@@ -21,7 +21,10 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.0.0",
-    "postcss": "^8.0.0"
+    "eslint": "^8.0.0",
+    "postcss": "^8.0.0",
+    "prettier": "^3.0.0",
+    "vite": "^6.2.1"
   },
   "keywords": [],
   "author": "Tavis Fong",
