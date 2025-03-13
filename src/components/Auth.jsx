@@ -25,23 +25,39 @@ function Auth() {
   };
 
   return (
-    <div>
-      <h2>Sign Up / Sign In</h2>
-      <input
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <button onClick={handleSignUp}>Sign Up</button>
-      <button onClick={handleSignIn}>Sign In</button>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+    <div className="auth-container max-w-md mx-auto mt-10 p-6 bg-white shadow-md rounded-lg">
+      <h2 className="text-2xl font-bold mb-4 text-center">Sign Up / Sign In</h2>
+      <div className="mb-4">
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full p-2 border border-gray-300 rounded mb-2"
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full p-2 border border-gray-300 rounded"
+        />
+      </div>
+      <div className="flex justify-between">
+        <button
+          onClick={handleSignUp}
+          className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+        >
+          Sign Up
+        </button>
+        <button
+          onClick={handleSignIn}
+          className="bg-green-500 hover:bg-green-600 text-white p-2 rounded"
+        >
+          Sign In
+        </button>
+      </div>
+      {error && <p className="text-red-500 mt-4">{error}</p>}
     </div>
   );
 }
