@@ -85,3 +85,9 @@ Contributions are welcome! Please fork the repository and submit a pull request 
 ## License
 
 This project is licensed under the MIT License.
+
+## Supabase Setup
+
+1. **Create a Supabase Project**: Log in to Supabase and create a new project. Note the API URL and `anon` key.
+2. **Configure Authentication**: Enable only email sign-in method.
+3. **Integrate with React**: Use the Supabase client in your React app to handle email authentication.
