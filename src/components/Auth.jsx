@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { useNavigate } from 'react-router-dom';
 
 function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   const handleSignUp = async () => {
     const { error } = await supabase.auth.signUp({
@@ -21,7 +23,10 @@ function Auth() {
       password,
     });
     if (error) setError(error.message);
-    else alert('Successfully signed in!');
+    else {
+      console.log('Successfully signed in!');
+      navigate('/');
+    }
   };
 
   return (
