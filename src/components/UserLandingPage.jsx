@@ -41,23 +41,49 @@ function UserLandingPage() {
     }
   };
 
+  // Group selections by category
+  const groupedSelections = selections.reduce((acc, selection) => {
+    if (!acc[selection.category]) {
+      acc[selection.category] = [];
+    }
+    acc[selection.category].push(selection);
+    return acc;
+  }, {});
+
+  // Mapping of category names to more engaging titles
+  const categoryTitles = {
+    'Food & Drink': 'What are we eating?',
+    'Entertainment': 'How are we having fun?',
+    'Social & Communication': 'Who are we connecting with?',
+    'Self-Care & Mental Wellness': 'How are we taking care of ourselves?',
+    'Fitness & Movement': 'How are we staying active?',
+    'Productivity': 'How are we getting things done?',
+  };
+
   return (
     <div className="user-landing-page p-4">
       <h3 className="text-lg font-bold mb-4">Your Selections</h3>
-      {selections.length > 0 ? (
-        <ul className="list-disc pl-5">
-          {selections.map((selection) => (
-            <li key={selection.id} className="flex justify-between items-center">
-              <span>{selection.category_options.name} ({selection.category})</span>
-              <button
-                onClick={() => handleRemoveSelection(selection.id)}
-                className="bg-red-500 text-white p-1 rounded hover:bg-red-600"
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
+      {Object.keys(groupedSelections).length > 0 ? (
+        Object.entries(groupedSelections).map(([category, selections]) => (
+          <div key={category} className="mb-6">
+            <h4 className="text-md font-semibold mb-2">
+              {categoryTitles[category] || category}
+            </h4>
+            <ul className="list-disc pl-5">
+              {selections.map((selection) => (
+                <li key={selection.id} className="flex justify-between items-center">
+                  <span>{selection.category_options.name}</span>
+                  <button
+                    onClick={() => handleRemoveSelection(selection.id)}
+                    className="bg-red-500 text-white p-1 rounded hover:bg-red-600"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
       ) : (
         <p>No selections made yet.</p>
       )}

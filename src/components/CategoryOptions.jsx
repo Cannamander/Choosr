@@ -4,9 +4,8 @@ import { supabase } from '../lib/supabaseClient';
 function CategoryOptions({ category }) {
   const [options, setOptions] = useState([]);
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
-  const [acceptedSelections, setAcceptedSelections] = useState([]);
   const [isButtonDisabled, setIsButtonDisabled] = useState(false);
-  const [hasSelected, setHasSelected] = useState(false);
+  const [hasSelected, setHasSelected] = useState({});
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -43,7 +42,7 @@ function CategoryOptions({ category }) {
       }
 
       if (existingSelections.length > 0) {
-        setHasSelected(true);
+        setHasSelected((prev) => ({ ...prev, [category]: true }));
       }
     };
 
@@ -96,8 +95,7 @@ function CategoryOptions({ category }) {
       console.error('Error saving selection:', error);
     } else {
       console.log('Selection successfully inserted');
-      setAcceptedSelections([...acceptedSelections, currentOption]);
-      setHasSelected(true);
+      setHasSelected((prev) => ({ ...prev, [category]: true }));
     }
 
     setIsButtonDisabled(false);
@@ -117,34 +115,24 @@ function CategoryOptions({ category }) {
   return (
     <div className="category-options p-4">
       <h3 className="text-lg font-bold mb-4">Options for {category}</h3>
-      {acceptedSelections.length > 0 && (
-        <div className="mb-4">
-          <h4 className="text-md font-semibold">Your Selections:</h4>
-          <ul className="list-disc pl-5">
-            {acceptedSelections.map((selection, index) => (
-              <li key={index}>{selection.name}</li>
-            ))}
-          </ul>
-        </div>
-      )}
       {currentOption && (
         <div>
           <p>{currentOption.name}</p>
           <button
             onClick={handleAccept}
             className={`bg-green-500 text-white p-2 rounded ${
-              isButtonDisabled || hasSelected ? 'opacity-50 cursor-not-allowed' : 'hover:bg-green-600'
+              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : 'hover:bg-green-600'
             }`}
-            disabled={isButtonDisabled || hasSelected}
+            disabled={isButtonDisabled || hasSelected[category]}
           >
             Accept
           </button>
           <button
             onClick={handlePass}
             className={`bg-red-500 text-white p-2 rounded ml-2 ${
-              isButtonDisabled || hasSelected ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-600'
+              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-600'
             }`}
-            disabled={isButtonDisabled || hasSelected}
+            disabled={isButtonDisabled || hasSelected[category]}
           >
             Pass
           </button>
