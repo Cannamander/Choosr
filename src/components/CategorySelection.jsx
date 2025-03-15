@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import CategoryOptions from './CategoryOptions';
+import Modal from './Modal'; // Assume a Modal component is available
 
 const categories = [
   'Food & Drink',
@@ -8,16 +10,56 @@ const categories = [
   'Fitness & Movement',
   'Social & Communication',
   'Self-Care & Mental Wellness',
-  // 'Yes/No Randomizer', // Exclude this from roulette
+  // 'Yes/No Randomizer', // Removed from the card list
 ];
 
-function CategorySelection({ onSelectCategory }) {
-  const [rouletteResults, setRouletteResults] = useState([]);
+function CategorySelection() {
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [lockedCategories, setLockedCategories] = useState({});
+  const [coinTossResult, setCoinTossResult] = useState(null);
+
+  useEffect(() => {
+    const fetchLockedCategories = async () => {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error('User not authenticated', userError);
+        return;
+      }
+
+      const { data: selections, error } = await supabase
+        .from('user_selections')
+        .select('category')
+        .eq('user_id', user.id);
+
+      if (error) {
+        console.error('Error fetching selections:', error);
+      } else {
+        const locked = {};
+        selections.forEach(selection => {
+          locked[selection.category] = true;
+        });
+        setLockedCategories(locked);
+      }
+    };
+
+    fetchLockedCategories();
+  }, []);
+
+  const handleCategoryClick = (category) => {
+    if (lockedCategories[category]) {
+      console.log(`Category "${category}" is already locked.`);
+      return;
+    }
+    setSelectedCategory(category);
+    setShowModal(true);
+  };
+
+  const lockCategory = (category) => {
+    setLockedCategories((prev) => ({ ...prev, [category]: true }));
+  };
 
   const handleRoulette = async () => {
-    const results = [];
-
-    // Fetch the current user
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
       console.error('User not authenticated', userError);
@@ -39,7 +81,6 @@ function CategorySelection({ onSelectCategory }) {
         const randomIndex = Math.floor(Math.random() * options.length);
         const selectedOption = options[randomIndex];
 
-        // Check if a selection for this category already exists
         const { data: existingSelections, error: fetchError } = await supabase
           .from('user_selections')
           .select('*')
@@ -52,7 +93,6 @@ function CategorySelection({ onSelectCategory }) {
         }
 
         if (existingSelections.length === 0) {
-          // Insert the selected option into user_selections
           const { error: insertError } = await supabase
             .from('user_selections')
             .insert([{ user_id: user.id, category, option_id: selectedOption.id, created_at: new Date().toISOString() }]);
@@ -60,46 +100,73 @@ function CategorySelection({ onSelectCategory }) {
           if (insertError) {
             console.error('Error saving selection:', insertError);
           } else {
-            results.push({ category, option: selectedOption.name });
+            lockCategory(category); // Lock the category immediately
           }
         }
       }
     }
+  };
 
-    setRouletteResults(results);
+  const handleCoinToss = () => {
+    const result = Math.random() < 0.5 ? 'Yes' : 'No';
+    setCoinTossResult(result);
   };
 
   return (
-    <div className="category-selection p-4">
-      <h2 className="text-xl font-bold mb-4">Select a Category</h2>
-      <ul className="space-y-2">
+    <div className="category-selection p-8 bg-gray-900 min-h-screen flex flex-col items-center text-white">
+      <h2 className="text-3xl font-bold mb-6">Select a Category</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-4xl">
         {categories.map((category) => (
-          <li
+          <div
             key={category}
-            className="cursor-pointer p-2 bg-blue-100 hover:bg-blue-200 rounded"
-            onClick={() => onSelectCategory(category)}
+            className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition ${
+              lockedCategories[category] ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+            onClick={() => handleCategoryClick(category)}
           >
-            {category}
-          </li>
+            <h3 className="text-xl font-semibold">{category}</h3>
+            {lockedCategories[category] && (
+              <div className="absolute inset-0 flex justify-center items-center">
+                <svg
+                  className="w-12 h-12 text-green-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+              </div>
+            )}
+          </div>
         ))}
-      </ul>
+      </div>
       <button
-        className="bg-green-500 text-white p-2 rounded mt-4 hover:bg-green-600"
+        className="bg-blue-600 text-white p-3 rounded-full mt-8 hover:bg-blue-700 transition-transform transform hover:scale-105"
         onClick={handleRoulette}
       >
-        Spin the Roulette
+        Choosr Roulette
       </button>
-      {rouletteResults.length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-lg font-bold mb-2">Roulette Results</h3>
-          <ul className="list-disc pl-5">
-            {rouletteResults.map((result, index) => (
-              <li key={index}>
-                {result.category}: {result.option}
-              </li>
-            ))}
-          </ul>
+      <button
+        className="bg-green-600 text-white p-3 rounded-full mt-4 hover:bg-green-700 transition-transform transform hover:scale-105"
+        onClick={handleCoinToss}
+      >
+        Coin Toss
+      </button>
+      {coinTossResult && (
+        <div className="mt-4 text-xl font-bold">
+          Coin Toss Result: {coinTossResult}
         </div>
+      )}
+      {showModal && (
+        <Modal onClose={() => setShowModal(false)}>
+          <CategoryOptions category={selectedCategory} onClose={() => setShowModal(false)} lockCategory={lockCategory} />
+        </Modal>
       )}
     </div>
   );

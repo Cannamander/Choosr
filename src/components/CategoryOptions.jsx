@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 
-function CategoryOptions({ category }) {
+function CategoryOptions({ category, onClose, lockCategory }) {
   const [options, setOptions] = useState([]);
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
   const [isButtonDisabled, setIsButtonDisabled] = useState(false);
@@ -61,7 +61,6 @@ function CategoryOptions({ category }) {
       return;
     }
 
-    // Check if a selection for this category already exists
     const { data: existingSelections, error: fetchError } = await supabase
       .from('user_selections')
       .select('*')
@@ -80,13 +79,6 @@ function CategoryOptions({ category }) {
       return;
     }
 
-    console.log('Inserting selection:', {
-      user_id: user.id,
-      category,
-      option_id: currentOption.id,
-      created_at: new Date().toISOString(),
-    });
-
     const { error } = await supabase
       .from('user_selections')
       .insert([{ user_id: user.id, category, option_id: currentOption.id, created_at: new Date().toISOString() }]);
@@ -96,6 +88,8 @@ function CategoryOptions({ category }) {
     } else {
       console.log('Selection successfully inserted');
       setHasSelected((prev) => ({ ...prev, [category]: true }));
+      lockCategory(category);
+      onClose();
     }
 
     setIsButtonDisabled(false);
@@ -103,25 +97,23 @@ function CategoryOptions({ category }) {
 
   const handlePass = () => {
     setIsButtonDisabled(true);
-
     const nextIndex = (currentOptionIndex + 1) % options.length;
     setCurrentOptionIndex(nextIndex);
-
     setIsButtonDisabled(false);
   };
 
   const currentOption = options[currentOptionIndex];
 
   return (
-    <div className="category-options p-4">
-      <h3 className="text-lg font-bold mb-4">Options for {category}</h3>
+    <div className="category-options p-4 text-center text-white">
+      <h3 className="text-2xl font-bold mb-4">Options for {category}</h3>
       {currentOption && (
         <div>
-          <p>{currentOption.name}</p>
+          <p className="text-lg mb-4">{currentOption.name}</p>
           <button
             onClick={handleAccept}
-            className={`bg-green-500 text-white p-2 rounded ${
-              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : 'hover:bg-green-600'
+            className={`bg-green-500 text-white p-3 rounded-full mx-2 hover:bg-green-600 transition-transform transform hover:scale-105 ${
+              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : ''
             }`}
             disabled={isButtonDisabled || hasSelected[category]}
           >
@@ -129,8 +121,8 @@ function CategoryOptions({ category }) {
           </button>
           <button
             onClick={handlePass}
-            className={`bg-red-500 text-white p-2 rounded ml-2 ${
-              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-600'
+            className={`bg-red-500 text-white p-3 rounded-full mx-2 hover:bg-red-600 transition-transform transform hover:scale-105 ${
+              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : ''
             }`}
             disabled={isButtonDisabled || hasSelected[category]}
           >
