@@ -25,7 +25,7 @@ function Auth() {
     if (error) setError(error.message);
     else {
       console.log('Successfully signed in!');
-      navigate('/');
+      navigate('/start');
     }
   };
 
