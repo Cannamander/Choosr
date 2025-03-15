@@ -13,8 +13,11 @@ function Auth() {
       email,
       password,
     });
-    if (error) setError(error.message);
-    else alert('Check your email for the confirmation link!');
+    if (error) {
+      setError(error.message);
+    } else {
+      alert('Check your email for the confirmation link!');
+    }
   };
 
   const handleSignIn = async () => {
@@ -22,47 +25,64 @@ function Auth() {
       email,
       password,
     });
-    if (error) setError(error.message);
-    else {
+    if (error) {
+      setError(error.message);
+    } else {
       console.log('Successfully signed in!');
       navigate('/start');
     }
   };
 
   return (
-    <div className="auth-container max-w-md mx-auto mt-10 p-6 bg-white shadow-md rounded-lg">
-      <h2 className="text-2xl font-bold mb-4 text-center">Sign Up / Sign In</h2>
-      <div className="mb-4">
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 border border-gray-300 rounded mb-2"
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full p-2 border border-gray-300 rounded"
-        />
-      </div>
-      <div className="flex justify-between">
-        <button
-          onClick={handleSignUp}
-          className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
-        >
-          Sign Up
-        </button>
-        <button
-          onClick={handleSignIn}
-          className="bg-green-500 hover:bg-green-600 text-white p-2 rounded"
-        >
-          Sign In
-        </button>
-      </div>
-      {error && <p className="text-red-500 mt-4">{error}</p>}
+    <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center">
+      <main className="flex-grow flex flex-col justify-center items-center">
+        <h2 className="text-4xl font-bold mb-6">Login or Sign Up</h2>
+        <form className="w-full max-w-sm">
+          <div className="mb-4">
+            <label className="block text-sm font-bold mb-2" htmlFor="email">
+              Email
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="email"
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="mb-4">
+            <label className="block text-sm font-bold mb-2" htmlFor="password">
+              Password
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="password"
+              type="password"
+              placeholder="******************"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <button
+              onClick={handleSignUp}
+              className="bg-blue-600 text-white p-3 rounded-full hover:bg-blue-700 transition-transform transform hover:scale-105"
+              type="button"
+            >
+              Sign Up
+            </button>
+            <button
+              onClick={handleSignIn}
+              className="bg-green-600 text-white p-3 rounded-full hover:bg-green-700 transition-transform transform hover:scale-105"
+              type="button"
+            >
+              Sign In
+            </button>
+          </div>
+          {error && <p className="text-red-500 mt-4">{error}</p>}
+        </form>
+      </main>
     </div>
   );
 }

@@ -61,32 +61,34 @@ function UserLandingPage() {
   };
 
   return (
-    <div className="user-landing-page p-4">
-      <h3 className="text-lg font-bold mb-4">Your Selections</h3>
-      {Object.keys(groupedSelections).length > 0 ? (
-        Object.entries(groupedSelections).map(([category, selections]) => (
-          <div key={category} className="mb-6">
-            <h4 className="text-md font-semibold mb-2">
-              {categoryTitles[category] || category}
-            </h4>
-            <ul className="list-disc pl-5">
-              {selections.map((selection) => (
-                <li key={selection.id} className="flex justify-between items-center">
-                  <span>{selection.category_options.name}</span>
-                  <button
-                    onClick={() => handleRemoveSelection(selection.id)}
-                    className="bg-red-500 text-white p-1 rounded hover:bg-red-600"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      ) : (
-        <p>No selections made yet.</p>
-      )}
+    <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center">
+      <main className="flex-grow flex flex-col justify-center items-center p-4">
+        <h3 className="text-3xl font-bold mb-6">Your Selections</h3>
+        {Object.keys(groupedSelections).length > 0 ? (
+          Object.entries(groupedSelections).map(([category, selections]) => (
+            <div key={category} className="mb-6 w-full max-w-md">
+              <h4 className="text-xl font-semibold mb-2">
+                {categoryTitles[category] || category}
+              </h4>
+              <ul className="list-disc pl-5">
+                {selections.map((selection) => (
+                  <li key={selection.id} className="flex justify-between items-center">
+                    <span>{selection.category_options.name}</span>
+                    <button
+                      onClick={() => handleRemoveSelection(selection.id)}
+                      className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        ) : (
+          <p>No selections made yet.</p>
+        )}
+      </main>
     </div>
   );
 }
