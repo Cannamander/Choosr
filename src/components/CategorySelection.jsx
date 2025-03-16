@@ -27,7 +27,7 @@ function CategorySelection() {
 
       const { data: selections, error } = await supabase
         .from('user_selections')
-        .select('category')
+        .select('category, active')
         .eq('user_id', user.id);
 
       if (error) {
@@ -35,7 +35,9 @@ function CategorySelection() {
       } else {
         const locked = {};
         selections.forEach(selection => {
-          locked[selection.category] = true;
+          if (selection.active) {
+            locked[selection.category] = true;
+          }
         });
         setLockedCategories(locked);
         console.log('Locked categories:', locked);
@@ -57,6 +59,11 @@ function CategorySelection() {
   const lockCategory = (category) => {
     setLockedCategories((prev) => ({ ...prev, [category]: true }));
     console.log(`Category "${category}" locked.`);
+  };
+
+  const unlockCategory = (category) => {
+    setLockedCategories((prev) => ({ ...prev, [category]: false }));
+    console.log(`Category "${category}" unlocked.`);
   };
 
   const handleSelectionSave = async (category, optionId) => {
@@ -122,7 +129,7 @@ function CategorySelection() {
             category={selectedCategory}
             onClose={() => setShowModal(false)}
             lockCategory={lockCategory}
-            onSave={handleSelectionSave}
+            onSave={() => unlockCategory(selectedCategory)}
           />
         </Modal>
       )}

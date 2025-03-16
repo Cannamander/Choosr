@@ -18,6 +18,7 @@ function UserLandingPage() {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
   const [chartToppers, setChartToppers] = useState([]);
+  const [previousSelections, setPreviousSelections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -33,14 +34,18 @@ function UserLandingPage() {
 
         const { data: selections, error: selectionsError } = await supabase
           .from('user_selections')
-          .select('id, category, option_id, created_at, category_options(name, weight)')
+          .select('id, category, option_id, created_at, active, category_options(name, weight)')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
 
-        if (selectionsError) throw selectionsError;
+        if (selectionsError) {
+          console.error('Error fetching selections:', selectionsError);
+          throw selectionsError;
+        }
 
         console.log('Fetched selections:', selections);
-        setSelections(selections);
+        setSelections(selections.filter(selection => selection.active));
+        setPreviousSelections(selections);
 
         // Determine the chart toppers
         const sortedSelections = [...selections].sort((a, b) => b.category_options.weight - a.category_options.weight);
@@ -60,13 +65,14 @@ function UserLandingPage() {
     try {
       const { error } = await supabase
         .from('user_selections')
-        .delete()
+        .update({ active: false })
         .eq('id', selectionId);
 
       if (error) {
         throw error;
       } else {
         setSelections(selections.filter((selection) => selection.id !== selectionId));
+        // Optionally, you can trigger a refresh or notify the CategorySelection component to unlock the category
       }
     } catch (error) {
       console.error('Error removing selection:', error);
@@ -148,7 +154,7 @@ function UserLandingPage() {
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">Previous Selections</h3>
         <ul className="list-disc pl-5">
-          {selections.map((selection) => (
+          {previousSelections.map((selection) => (
             <li key={selection.id}>
               {new Date(selection.created_at).toLocaleString()}: {selection.category} - {selection.category_options.name}
             </li>
