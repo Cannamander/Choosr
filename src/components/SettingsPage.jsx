@@ -8,7 +8,7 @@ function SettingsPage() {
       {/* Profile Settings */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h2 className="text-lg font-bold mb-2">Profile Settings</h2>
-        <button className="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-transform transform hover:scale-105">
+        <button className="bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-transform transform hover:scale-105">
           Update Profile
         </button>
       </div>
@@ -29,7 +29,7 @@ function SettingsPage() {
       {/* Privacy Settings */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h2 className="text-lg font-bold mb-2">Privacy Settings</h2>
-        <button className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105">
+        <button className="bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-transform transform hover:scale-105">
           Delete Account
         </button>
       </div>
