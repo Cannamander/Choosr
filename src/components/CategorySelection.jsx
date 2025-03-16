@@ -2,19 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import CategoryOptions from './CategoryOptions';
 import Modal from './Modal';
+import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, FaCheckCircle } from 'react-icons/fa';
 
 const categories = [
-  'Food & Drink',
-  'Entertainment',
-  'Productivity',
-  'Fitness & Movement',
-  'Social & Communication',
-  'Self-Care & Mental Wellness',
+  { name: 'Food & Drink', icon: <FaUtensils /> },
+  { name: 'Entertainment', icon: <FaTv /> },
+  { name: 'Productivity', icon: <FaDumbbell /> },
+  { name: 'Fitness & Movement', icon: <FaDumbbell /> },
+  { name: 'Social & Communication', icon: <FaUserFriends /> },
+  { name: 'Self-Care & Mental Wellness', icon: <FaSpa /> },
 ];
 
 function CategorySelection({ onSelectionUnlock }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [modalContent, setModalContent] = useState(null);
   const [lockedSelections, setLockedSelections] = useState({});
 
   useEffect(() => {
@@ -85,29 +87,107 @@ function CategorySelection({ onSelectionUnlock }) {
     }
   };
 
+  const handleRoulette = async () => {
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error('User not authenticated', userError);
+        return;
+      }
+
+      for (const { name } of categories) {
+        const { data: options, error: optionsError } = await supabase
+          .from('category_options')
+          .select('id')
+          .eq('category', name);
+
+        if (optionsError) {
+          console.error(`Error fetching options for category ${name}:`, optionsError);
+          continue;
+        }
+
+        const randomOption = options[Math.floor(Math.random() * options.length)];
+        await handleSelectionSave(name, randomOption.id);
+      }
+
+      // Lock all categories and the roulette card after roulette
+      const newLockedSelections = {};
+      categories.forEach(({ name }) => {
+        newLockedSelections[name] = true;
+      });
+      newLockedSelections['Roulette'] = true; // Lock the roulette card
+      setLockedSelections(newLockedSelections);
+
+    } catch (error) {
+      console.error('Error during roulette:', error);
+    }
+  };
+
+  const handleCoinToss = () => {
+    const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
+    setModalContent(`Coin toss result: ${result}`);
+    setShowModal(true);
+  };
+
   return (
     <div className="category-selection p-8 bg-gray-900 min-h-screen flex flex-col items-center text-white">
       <h2 className="text-3xl font-bold mb-6">Select a Category</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-4xl">
-        {categories.map((category) => (
+        {/* Roulette Card */}
+        <div
+          className={`bg-blue-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-blue-600 transition-transform transform hover:scale-105 ${
+            lockedSelections['Roulette'] ? 'opacity-50 cursor-not-allowed' : ''
+          }`}
+          onClick={() => !lockedSelections['Roulette'] && handleRoulette()}
+        >
+          <FaDice className="text-4xl mb-2 mx-auto" />
+          <h3 className="text-xl font-semibold">Roulette</h3>
+          {lockedSelections['Roulette'] && (
+            <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
+          )}
+        </div>
+
+        {/* Coin Toss Card */}
+        <div
+          className="bg-green-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-green-600 transition-transform transform hover:scale-105"
+          onClick={handleCoinToss}
+        >
+          <FaCoins className="text-4xl mb-2 mx-auto" />
+          <h3 className="text-xl font-semibold">Coin Toss</h3>
+        </div>
+
+        {/* Category Cards */}
+        {categories.map(({ name, icon }) => (
           <div
-            key={category}
-            className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition`}
-            onClick={() => handleCategoryClick(category)}
+            key={name}
+            className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition-transform transform hover:scale-105 ${
+              lockedSelections[name] ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+            onClick={() => !lockedSelections[name] && handleCategoryClick(name)}
           >
-            <h3 className="text-xl font-semibold">{category}</h3>
+            <div className="text-4xl mb-2 mx-auto">{icon}</div>
+            <h3 className="text-xl font-semibold">{name}</h3>
+            {lockedSelections[name] && (
+              <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
+            )}
           </div>
         ))}
       </div>
       {showModal && (
         <Modal onClose={() => setShowModal(false)}>
-          <CategoryOptions
-            category={selectedCategory}
-            onClose={() => setShowModal(false)}
-            lockSelection={lockSelection}
-            onSave={handleSelectionSave}
-            unlockSelection={unlockSelection}
-          />
+          {modalContent ? (
+            <div className="text-center">
+              <p className="text-lg">{modalContent}</p>
+            </div>
+          ) : (
+            <CategoryOptions
+              category={selectedCategory}
+              onClose={() => setShowModal(false)}
+              lockSelection={lockSelection}
+              onSave={handleSelectionSave}
+              unlockSelection={unlockSelection}
+            />
+          )}
         </Modal>
       )}
     </div>
