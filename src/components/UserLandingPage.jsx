@@ -14,7 +14,7 @@ const categoryTitles = {
   // Add more categories as needed
 };
 
-function UserLandingPage() {
+function UserLandingPage({ onSelectionsCleared }) {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
   const [favorite, setFavorite] = useState(null);
@@ -39,7 +39,7 @@ function UserLandingPage() {
 
         if (selectionsError) throw selectionsError;
 
-        console.log('Fetched selections:', selections); // Debugging line
+        console.log('Fetched selections:', selections);
         setSelections(selections);
 
         // Determine the favorite selection
@@ -60,15 +60,46 @@ function UserLandingPage() {
   }, []);
 
   const handleRemoveSelection = async (selectionId) => {
-    const { error } = await supabase
-      .from('category_selections')
-      .delete()
-      .eq('id', selectionId);
+    try {
+      const { error } = await supabase
+        .from('category_selections')
+        .delete()
+        .eq('id', selectionId);
 
-    if (error) {
+      if (error) {
+        throw error;
+      } else {
+        setSelections(selections.filter((selection) => selection.id !== selectionId));
+      }
+    } catch (error) {
       console.error('Error removing selection:', error);
-    } else {
-      setSelections(selections.filter((selection) => selection.id !== selectionId));
+    }
+  };
+
+  const handleRemoveAllSelections = async () => {
+    if (!user) {
+      console.error('No user found');
+      return;
+    }
+
+    console.log('Attempting to remove all selections for user:', user.id);
+
+    try {
+      const { error } = await supabase
+        .from('category_selections')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (error) {
+        throw error;
+      } else {
+        console.log('All selections removed');
+        setSelections([]); // Clear the selections state
+        console.log('Selections state cleared:', selections);
+        if (onSelectionsCleared) onSelectionsCleared(); // Notify to unlock categories
+      }
+    } catch (error) {
+      console.error('Error removing all selections:', error);
     }
   };
 
@@ -147,11 +178,18 @@ function UserLandingPage() {
         <ul className="list-disc pl-5">
           {selections.map((selection) => (
             <li key={selection.id}>
-              {selection.created_at}: {selection.category} - {selection.selection}
+              {new Date(selection.created_at).toLocaleString()}: {selection.category} - {selection.selection}
             </li>
           ))}
         </ul>
       </div>
+
+      <button
+        onClick={handleRemoveAllSelections}
+        className="bg-red-500 text-white p-3 rounded-full mt-4 hover:bg-red-600 transition-transform transform hover:scale-105"
+      >
+        Remove All Selections
+      </button>
     </div>
   );
 }

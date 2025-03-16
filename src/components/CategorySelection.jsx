@@ -60,6 +60,10 @@ function CategorySelection() {
     setLockedCategories((prev) => ({ ...prev, [category]: true }));
   };
 
+  const unlockAllCategories = () => {
+    setLockedCategories({});
+  };
+
   const handleRoulette = async () => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {

@@ -6,6 +6,7 @@ import CategoryOptions from './components/CategoryOptions.jsx';
 import UserLandingPage from './components/UserLandingPage.jsx';
 import StartPage from './components/StartPage.jsx';
 import HomePage from './components/HomePage.jsx';
+import SettingsPage from './components/SettingsPage.jsx';
 
 function App() {
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -13,11 +14,12 @@ function App() {
   return (
     <Router>
       <div className="App">
-        <nav className="p-4 bg-gray-200">
-          <Link to="/auth" className="mr-4">Sign In/Up</Link>
-          <Link to="/start" className="mr-4">Start Page</Link>
-          <Link to="/" className="mr-4">Choosr</Link>
-          <Link to="/user-landing" className="mr-4">Your Selections</Link>
+        <nav className="p-4 bg-gray-800 text-white">
+          <Link to="/auth" className="mr-4 hover:underline">Sign In/Up</Link>
+          <Link to="/start" className="mr-4 hover:underline">Start Page</Link>
+          <Link to="/" className="mr-4 hover:underline">Choosr</Link>
+          <Link to="/user-landing" className="mr-4 hover:underline">Your Selections</Link>
+          {/* <Link to="/settings" className="mr-4 hover:underline">Settings</Link> */}
         </nav>
         <Routes>
           <Route
@@ -33,6 +35,7 @@ function App() {
           <Route path="/home" element={<HomePage />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/user-landing" element={<UserLandingPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </div>
     </Router>
