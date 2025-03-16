@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
-import { FaUserCircle, FaTrophy } from 'react-icons/fa';
+import { FaUserCircle } from 'react-icons/fa';
 
 // Define a mapping of category keys to conversational titles
 const categoryTitles = {
@@ -17,7 +17,7 @@ const categoryTitles = {
 function UserLandingPage() {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
-  const [favorite, setFavorite] = useState(null);
+  const [chartToppers, setChartToppers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -33,7 +33,7 @@ function UserLandingPage() {
 
         const { data: selections, error: selectionsError } = await supabase
           .from('user_selections')
-          .select('id, category, option_id, created_at, category_options(name)')
+          .select('id, category, option_id, created_at, category_options(name, weight)')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
 
@@ -42,12 +42,9 @@ function UserLandingPage() {
         console.log('Fetched selections:', selections);
         setSelections(selections);
 
-        // Determine the favorite selection
-        const favoriteSelection = selections.reduce((max, selection) => 
-          selection.weight > (max?.weight || 0) ? selection : max, null
-        );
-
-        setFavorite(favoriteSelection);
+        // Determine the chart toppers
+        const sortedSelections = [...selections].sort((a, b) => b.category_options.weight - a.category_options.weight);
+        setChartToppers(sortedSelections.slice(0, 3)); // Top 3 selections
       } catch (error) {
         console.error('Error fetching user info or selections:', error);
         setError('Failed to load user data. Please try again later.');
@@ -108,16 +105,6 @@ function UserLandingPage() {
         </div>
       </div>
 
-      {/* Favorites Card */}
-      {favorite && (
-        <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-          <h3 className="text-lg font-bold mb-4 flex items-center">
-            <FaTrophy className="text-blue-400 mr-2" /> My Favs
-          </h3>
-          <p className="text-md">{favorite.category}: {favorite.category_options.name}</p>
-        </div>
-      )}
-
       {/* Current Selections */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">Your Current Selections</h3>
@@ -143,6 +130,18 @@ function UserLandingPage() {
         ) : (
           <p>No selections made yet.</p>
         )}
+      </div>
+
+      {/* My Chart Toppers Card */}
+      <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
+        <h3 className="text-lg font-bold mb-4">My Chart Toppers</h3>
+        <ul className="list-disc pl-5">
+          {chartToppers.map((selection) => (
+            <li key={selection.id}>
+              {selection.category}: {selection.category_options.name} (Weight: {selection.category_options.weight})
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Previous Selections Card */}
