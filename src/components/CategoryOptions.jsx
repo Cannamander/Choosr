@@ -10,6 +10,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
 
   useEffect(() => {
     const fetchOptions = async () => {
+      console.log('Fetching options for category:', category);
       const { data, error } = await supabase
         .from('category_options')
         .select('*')
@@ -18,6 +19,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
       if (error) {
         console.error('Error fetching options:', error);
       } else {
+        console.log('Options fetched:', data);
         const sortedOptions = data.sort((a, b) => b.weight - a.weight);
         setOptions(sortedOptions);
         setCurrentOptionIndex(0);
@@ -31,6 +33,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
         return;
       }
 
+      console.log('Checking existing selections for user:', user.id);
       const { data: existingSelections, error: fetchError } = await supabase
         .from('user_selections')
         .select('*')
@@ -42,6 +45,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
         return;
       }
 
+      console.log('Existing selections:', existingSelections);
       if (existingSelections.length > 0) {
         setHasSelected((prev) => ({ ...prev, [category]: true }));
       }
@@ -58,28 +62,10 @@ function CategoryOptions({ category, onClose, lockCategory }) {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
       console.error('User not authenticated', userError);
-      setIsButtonDisabled(false);
       return;
     }
 
-    const { data: existingSelections, error: fetchError } = await supabase
-      .from('user_selections')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('category', category);
-
-    if (fetchError) {
-      console.error('Error checking existing selections:', fetchError);
-      setIsButtonDisabled(false);
-      return;
-    }
-
-    if (existingSelections.length > 0) {
-      console.log('A selection for this category already exists.');
-      setIsButtonDisabled(false);
-      return;
-    }
-
+    console.log('Inserting selection for user:', user.id);
     const { error } = await supabase
       .from('user_selections')
       .insert([{ user_id: user.id, category, option_id: currentOption.id, created_at: new Date().toISOString() }]);
@@ -91,6 +77,18 @@ function CategoryOptions({ category, onClose, lockCategory }) {
       setHasSelected((prev) => ({ ...prev, [category]: true }));
       lockCategory(category);
       onClose();
+
+      // Log selection history
+      console.log('Logging selection history for user:', user.id);
+      const { error: historyError } = await supabase
+        .from('selection_history')
+        .insert([{ user_id: user.id, category, option: currentOption.name, selected_at: new Date().toISOString() }]);
+
+      if (historyError) {
+        console.error('Error logging selection history:', historyError);
+      } else {
+        console.log('Selection history logged');
+      }
     }
 
     setIsButtonDisabled(false);

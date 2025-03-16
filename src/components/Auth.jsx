@@ -9,26 +9,65 @@ function Auth() {
   const navigate = useNavigate();
 
   const handleSignUp = async () => {
-    const { error } = await supabase.auth.signUp({
+    console.log('Attempting to sign up user:', email);
+    const { user, error } = await supabase.auth.signUp({
       email,
       password,
     });
     if (error) {
+      console.error('Error during signup:', error.message);
       setError(error.message);
     } else {
+      console.log('User signed up successfully:', user);
       alert('Check your email for the confirmation link!');
+      // Insert user data into the users table
+      const { error: insertError } = await supabase
+        .from('users')
+        .insert([{ id: user.id, email: user.email }]);
+
+      if (insertError) {
+        console.error('Error inserting user into users table:', insertError);
+      } else {
+        console.log('User inserted into users table:', user.id);
+      }
     }
   };
 
   const handleSignIn = async () => {
-    const { error } = await supabase.auth.signInWithPassword({
+    console.log('Attempting to sign in user:', email);
+    const { user, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
     if (error) {
+      console.error('Error during sign in:', error.message);
       setError(error.message);
     } else {
       console.log('Successfully signed in!');
+      // Check if user exists in the users table
+      const { data: existingUser, error: fetchError } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      if (fetchError) {
+        console.error('Error fetching user from users table:', fetchError);
+      } else if (!existingUser) {
+        // Insert user data into the users table if not exists
+        const { error: insertError } = await supabase
+          .from('users')
+          .insert([{ id: user.id, email: user.email }]);
+
+        if (insertError) {
+          console.error('Error inserting user into users table:', insertError);
+        } else {
+          console.log('User inserted into users table:', user.id);
+        }
+      } else {
+        console.log('User already exists in users table:', existingUser);
+      }
+
       navigate('/start');
     }
   };

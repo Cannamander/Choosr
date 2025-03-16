@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
+import { FaUserCircle } from 'react-icons/fa';
 
 function UserLandingPage() {
   const [selections, setSelections] = useState([]);
-  const [userInfo, setUserInfo] = useState({ name: '', profilePic: '', preferences: [] });
+  const [userInfo, setUserInfo] = useState({ name: '', preferences: [] });
+  const [history, setHistory] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     const fetchUserInfo = async () => {
@@ -14,11 +17,10 @@ function UserLandingPage() {
         return;
       }
 
-      // Fetch user info (name, profile picture, preferences)
+      console.log('Fetched user info:', user);
       setUserInfo({
-        name: user.email, // Assuming email as a placeholder for name
-        profilePic: 'https://via.placeholder.com/150', // Placeholder image URL
-        preferences: ['Preference 1', 'Preference 2', 'Preference 3'], // Placeholder preferences
+        name: user.email,
+        preferences: ['Preference 1', 'Preference 2', 'Preference 3'],
       });
 
       const { data, error } = await supabase
@@ -29,6 +31,7 @@ function UserLandingPage() {
       if (error) {
         console.error('Error fetching selections:', error);
       } else {
+        console.log('Fetched selections:', data);
         setSelections(data);
       }
     };
@@ -49,6 +52,29 @@ function UserLandingPage() {
     }
   };
 
+  const fetchHistory = async () => {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      console.error('User not authenticated', userError);
+      return;
+    }
+
+    console.log('Fetching history for user:', user.id);
+    const { data, error } = await supabase
+      .from('selection_history')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('selected_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching history:', error);
+    } else {
+      console.log('Fetched history:', data);
+      setHistory(data);
+      setShowHistory(true);
+    }
+  };
+
   // Group selections by category
   const groupedSelections = selections.reduce((acc, selection) => {
     if (!acc[selection.category]) {
@@ -63,7 +89,7 @@ function UserLandingPage() {
       {/* Profile Section */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6 flex items-center justify-between">
         <div className="flex items-center">
-          <img src={userInfo.profilePic} alt="Profile" className="w-16 h-16 rounded-full mr-4" />
+          <FaUserCircle className="text-4xl text-white mr-4" />
           <div>
             <h2 className="text-xl font-bold">{userInfo.name}</h2>
             <Link to="/settings" className="text-blue-400 hover:underline">Settings</Link>
@@ -86,7 +112,7 @@ function UserLandingPage() {
                       onClick={() => handleRemoveSelection(selection.id)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
                     >
-                      ❌
+                      X
                     </button>
                   </li>
                 ))}
@@ -101,22 +127,25 @@ function UserLandingPage() {
       {/* Current Favorites */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">Current Favorites</h3>
-        {/* Placeholder for favorites */}
         <p>Favorites will be displayed here.</p>
       </div>
 
       {/* Recently Selected Decisions */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">Recently Selected Decisions</h3>
-        {/* Placeholder for recent decisions */}
-        <p>Recent decisions will be displayed here.</p>
-        <button className="text-blue-400 hover:underline mt-2">View More History</button>
+        {showHistory ? (
+          <ul className="list-disc pl-5">
+            {history.map((entry) => (
+              <li key={entry.id}>
+                {entry.selected_at}: {entry.option} in {entry.category}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Recent decisions will be displayed here.</p>
+        )}
+        <button onClick={fetchHistory} className="text-blue-400 hover:underline mt-2">View More History</button>
       </div>
-
-      {/* Floating Action Button */}
-      <button className="fixed bottom-8 right-8 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
-        Make a New Decision
-      </button>
     </div>
   );
 }
