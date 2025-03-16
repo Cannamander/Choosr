@@ -13,7 +13,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
       console.log('Fetching options for category:', category);
       const { data, error } = await supabase
         .from('category_options')
-        .select('*')
+        .select('id, name, category')
         .eq('category', category);
 
       if (error) {
@@ -57,6 +57,11 @@ function CategoryOptions({ category, onClose, lockCategory }) {
 
   const handleAccept = async () => {
     const currentOption = options[currentOptionIndex];
+    if (!currentOption) {
+      console.error('No current option selected');
+      return;
+    }
+
     setIsButtonDisabled(true);
 
     const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -65,33 +70,65 @@ function CategoryOptions({ category, onClose, lockCategory }) {
       return;
     }
 
-    console.log('Inserting selection for user:', user.id);
-    const { error } = await supabase
-      .from('user_selections')
-      .insert([{ user_id: user.id, category, option_id: currentOption.id, created_at: new Date().toISOString() }]);
+    console.log('Inserting or updating selection for user:', user.id);
+    console.log('Current option:', currentOption);
 
-    if (error) {
-      console.error('Error saving selection:', error);
-    } else {
-      console.log('Selection successfully inserted');
-      setHasSelected((prev) => ({ ...prev, [category]: true }));
-      lockCategory(category);
-      onClose();
+    try {
+      const { data: existingSelection, error: fetchError } = await supabase
+        .from('category_selections')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('option_id', currentOption.id)
+        .single();
 
-      // Log selection history
-      console.log('Logging selection history for user:', user.id);
-      const { error: historyError } = await supabase
-        .from('selection_history')
-        .insert([{ user_id: user.id, category, option: currentOption.name, selected_at: new Date().toISOString() }]);
-
-      if (historyError) {
-        console.error('Error logging selection history:', historyError);
-      } else {
-        console.log('Selection history logged');
+      if (fetchError && fetchError.code !== 'PGRST116') {
+        throw fetchError;
       }
+
+      if (existingSelection) {
+        // Increment the weight if the selection already exists
+        const { error: updateError } = await supabase
+          .from('category_selections')
+          .update({ weight: existingSelection.weight + 1 })
+          .eq('id', existingSelection.id);
+
+        if (updateError) {
+          console.error('Error updating selection weight:', updateError);
+        } else {
+          console.log('Selection weight incremented');
+        }
+      } else {
+        // Insert new selection with default weight
+        const newSelection = {
+          user_id: user.id,
+          category,
+          option_id: currentOption.id,
+          selection: currentOption.name,
+          weight: 1,
+          created_at: new Date().toISOString(),
+        };
+
+        console.log('Inserting new selection:', newSelection);
+
+        const { error: insertError } = await supabase
+          .from('category_selections')
+          .insert([newSelection]);
+
+        if (insertError) {
+          console.error('Error inserting selection:', insertError);
+        } else {
+          console.log('Selection successfully inserted');
+        }
+      }
+    } catch (error) {
+      console.error('Error processing selection:', error);
+    } finally {
+      setIsButtonDisabled(false);
     }
 
-    setIsButtonDisabled(false);
+    setHasSelected((prev) => ({ ...prev, [category]: true }));
+    lockCategory(category);
+    onClose();
   };
 
   const handlePass = () => {

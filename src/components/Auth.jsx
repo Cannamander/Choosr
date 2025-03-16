@@ -35,15 +35,18 @@ function Auth() {
 
   const handleSignIn = async () => {
     console.log('Attempting to sign in user:', email);
-    const { user, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+
     if (error) {
       console.error('Error during sign in:', error.message);
       setError(error.message);
     } else {
+      const user = data.user;
       console.log('Successfully signed in!');
+
       // Check if user exists in the users table
       const { data: existingUser, error: fetchError } = await supabase
         .from('users')

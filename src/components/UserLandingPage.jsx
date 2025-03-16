@@ -1,38 +1,58 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
-import { FaUserCircle } from 'react-icons/fa';
+import { FaUserCircle, FaTrophy } from 'react-icons/fa';
+
+// Define a mapping of category keys to conversational titles
+const categoryTitles = {
+  'Food & Drink': 'What are we eating?!',
+  'Productivity': 'How are we staying busy today?',
+  'Fitness & Movement': 'How are we moving today?',
+  'Entertainment': 'What are we watching or playing?',
+  'Social & Communication': 'Who are we connecting with today?',
+  'Self-Care & Mental Wellness': 'How are we taking care of ourselves today?',
+  // Add more categories as needed
+};
 
 function UserLandingPage() {
+  const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
-  const [userInfo, setUserInfo] = useState({ name: '', preferences: [] });
-  const [history, setHistory] = useState([]);
-  const [showHistory, setShowHistory] = useState(false);
+  const [favorite, setFavorite] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchUserInfo = async () => {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        console.error('User not authenticated', userError);
-        return;
-      }
+      try {
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+          throw new Error('User not authenticated');
+        }
 
-      console.log('Fetched user info:', user);
-      setUserInfo({
-        name: user.email,
-        preferences: ['Preference 1', 'Preference 2', 'Preference 3'],
-      });
+        setUser(user);
 
-      const { data, error } = await supabase
-        .from('user_selections')
-        .select('id, category, category_options(name)')
-        .eq('user_id', user.id);
+        const { data: selections, error: selectionsError } = await supabase
+          .from('category_selections')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Error fetching selections:', error);
-      } else {
-        console.log('Fetched selections:', data);
-        setSelections(data);
+        if (selectionsError) throw selectionsError;
+
+        console.log('Fetched selections:', selections); // Debugging line
+        setSelections(selections);
+
+        // Determine the favorite selection
+        const favoriteSelection = selections.reduce((max, selection) => 
+          selection.weight > (max?.weight || 0) ? selection : max, null
+        );
+
+        setFavorite(favoriteSelection);
+      } catch (error) {
+        console.error('Error fetching user info or selections:', error);
+        setError('Failed to load user data. Please try again later.');
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -41,7 +61,7 @@ function UserLandingPage() {
 
   const handleRemoveSelection = async (selectionId) => {
     const { error } = await supabase
-      .from('user_selections')
+      .from('category_selections')
       .delete()
       .eq('id', selectionId);
 
@@ -49,29 +69,6 @@ function UserLandingPage() {
       console.error('Error removing selection:', error);
     } else {
       setSelections(selections.filter((selection) => selection.id !== selectionId));
-    }
-  };
-
-  const fetchHistory = async () => {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) {
-      console.error('User not authenticated', userError);
-      return;
-    }
-
-    console.log('Fetching history for user:', user.id);
-    const { data, error } = await supabase
-      .from('selection_history')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('selected_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching history:', error);
-    } else {
-      console.log('Fetched history:', data);
-      setHistory(data);
-      setShowHistory(true);
     }
   };
 
@@ -84,6 +81,16 @@ function UserLandingPage() {
     return acc;
   }, {});
 
+  console.log('Grouped selections:', groupedSelections); // Debugging line
+
+  if (loading) {
+    return <p>Loading user information...</p>;
+  }
+
+  if (error) {
+    return <p>{error}</p>;
+  }
+
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center p-4">
       {/* Profile Section */}
@@ -91,7 +98,7 @@ function UserLandingPage() {
         <div className="flex items-center">
           <FaUserCircle className="text-4xl text-white mr-4" />
           <div>
-            <h2 className="text-xl font-bold">{userInfo.name}</h2>
+            <h2 className="text-xl font-bold">{user.email}</h2>
             <Link to="/settings" className="text-blue-400 hover:underline">Settings</Link>
           </div>
         </div>
@@ -99,15 +106,15 @@ function UserLandingPage() {
 
       {/* Current Selections */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-        <h3 className="text-lg font-bold mb-4">Current Selections</h3>
+        <h3 className="text-lg font-bold mb-4">Your Current Selections</h3>
         {Object.keys(groupedSelections).length > 0 ? (
           Object.entries(groupedSelections).map(([category, selections]) => (
             <div key={category} className="mb-4">
-              <h4 className="text-md font-semibold mb-2">{category}</h4>
+              <h4 className="text-md font-semibold mb-2">{categoryTitles[category] || category}</h4>
               <ul className="list-disc pl-5">
                 {selections.map((selection) => (
                   <li key={selection.id} className="flex justify-between items-center">
-                    <span>{selection.category_options.name}</span>
+                    <span>{selection.selection}</span>
                     <button
                       onClick={() => handleRemoveSelection(selection.id)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
@@ -124,27 +131,26 @@ function UserLandingPage() {
         )}
       </div>
 
-      {/* Current Favorites */}
-      <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-        <h3 className="text-lg font-bold mb-4">Current Favorites</h3>
-        <p>Favorites will be displayed here.</p>
-      </div>
+      {/* Favorites Card */}
+      {favorite && (
+        <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
+          <h3 className="text-lg font-bold mb-4 flex items-center">
+            <FaTrophy className="text-yellow-400 mr-2" /> My Favs
+          </h3>
+          <p className="text-md">{favorite.category}: {favorite.selection}</p>
+        </div>
+      )}
 
-      {/* Recently Selected Decisions */}
+      {/* Previous Selections Card */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-        <h3 className="text-lg font-bold mb-4">Recently Selected Decisions</h3>
-        {showHistory ? (
-          <ul className="list-disc pl-5">
-            {history.map((entry) => (
-              <li key={entry.id}>
-                {entry.selected_at}: {entry.option} in {entry.category}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Recent decisions will be displayed here.</p>
-        )}
-        <button onClick={fetchHistory} className="text-blue-400 hover:underline mt-2">View More History</button>
+        <h3 className="text-lg font-bold mb-4">Previous Selections</h3>
+        <ul className="list-disc pl-5">
+          {selections.map((selection) => (
+            <li key={selection.id}>
+              {selection.created_at}: {selection.category} - {selection.selection}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
