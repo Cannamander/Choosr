@@ -12,13 +12,13 @@ const categories = [
   'Self-Care & Mental Wellness',
 ];
 
-function CategorySelection({ onCategoryUnlock }) {
+function CategorySelection({ onSelectionUnlock }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showModal, setShowModal] = useState(false);
-  const [lockedCategories, setLockedCategories] = useState({});
+  const [lockedSelections, setLockedSelections] = useState({});
 
   useEffect(() => {
-    const fetchLockedCategories = async () => {
+    const fetchLockedSelections = async () => {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) {
         console.error('User not authenticated', userError);
@@ -27,7 +27,7 @@ function CategorySelection({ onCategoryUnlock }) {
 
       const { data: selections, error } = await supabase
         .from('user_selections')
-        .select('category, active')
+        .select('category, option_id, active')
         .eq('user_id', user.id);
 
       if (error) {
@@ -36,34 +36,30 @@ function CategorySelection({ onCategoryUnlock }) {
         const locked = {};
         selections.forEach(selection => {
           if (selection.active) {
-            locked[selection.category] = true;
+            locked[`${selection.category}-${selection.option_id}`] = true;
           }
         });
-        setLockedCategories(locked);
-        console.log('Locked categories:', locked);
+        setLockedSelections(locked);
+        console.log('Locked selections:', locked);
       }
     };
 
-    fetchLockedCategories();
+    fetchLockedSelections();
   }, []);
 
   const handleCategoryClick = (category) => {
-    if (lockedCategories[category]) {
-      console.log(`Category "${category}" is already locked.`);
-      return;
-    }
     setSelectedCategory(category);
     setShowModal(true);
   };
 
-  const lockCategory = (category) => {
-    setLockedCategories((prev) => ({ ...prev, [category]: true }));
-    console.log(`Category "${category}" locked.`);
+  const lockSelection = (category, optionId) => {
+    setLockedSelections((prev) => ({ ...prev, [`${category}-${optionId}`]: true }));
+    console.log(`Selection "${category}-${optionId}" locked.`);
   };
 
-  const unlockCategory = (category) => {
-    setLockedCategories((prev) => ({ ...prev, [category]: false }));
-    console.log(`Category "${category}" unlocked.`);
+  const unlockSelection = (category, optionId) => {
+    setLockedSelections((prev) => ({ ...prev, [`${category}-${optionId}`]: false }));
+    console.log(`Selection "${category}-${optionId}" unlocked.`);
   };
 
   const handleSelectionSave = async (category, optionId) => {
@@ -82,7 +78,7 @@ function CategorySelection({ onCategoryUnlock }) {
         throw insertError;
       } else {
         console.log(`Selection saved for category: ${category}, option: ${optionId}`);
-        lockCategory(category);
+        lockSelection(category, optionId);
       }
     } catch (error) {
       console.error('Error saving selection:', error);
@@ -96,30 +92,10 @@ function CategorySelection({ onCategoryUnlock }) {
         {categories.map((category) => (
           <div
             key={category}
-            className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition ${
-              lockedCategories[category] ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition`}
             onClick={() => handleCategoryClick(category)}
           >
             <h3 className="text-xl font-semibold">{category}</h3>
-            {lockedCategories[category] && (
-              <div className="absolute inset-0 flex justify-center items-center">
-                <svg
-                  className="w-12 h-12 text-green-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M5 13l4 4L19 7"
-                  ></path>
-                </svg>
-              </div>
-            )}
           </div>
         ))}
       </div>
@@ -128,8 +104,9 @@ function CategorySelection({ onCategoryUnlock }) {
           <CategoryOptions
             category={selectedCategory}
             onClose={() => setShowModal(false)}
-            lockCategory={lockCategory}
-            onSave={() => unlockCategory(selectedCategory)}
+            lockSelection={lockSelection}
+            onSave={handleSelectionSave}
+            unlockSelection={unlockSelection}
           />
         </Modal>
       )}

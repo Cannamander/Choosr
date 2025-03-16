@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 import { FaUserCircle } from 'react-icons/fa';
 
-// Define a mapping of category keys to conversational titles
 const categoryTitles = {
   'Food & Drink': 'What are we eating?!',
   'Productivity': 'How are we staying busy today?',
@@ -11,10 +10,9 @@ const categoryTitles = {
   'Entertainment': 'What are we watching or playing?',
   'Social & Communication': 'Who are we connecting with today?',
   'Self-Care & Mental Wellness': 'How are we taking care of ourselves today?',
-  // Add more categories as needed
 };
 
-function UserLandingPage({ onCategoryUnlock }) {
+function UserLandingPage({ onSelectionUnlock }) {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
   const [chartToppers, setChartToppers] = useState([]);
@@ -47,9 +45,8 @@ function UserLandingPage({ onCategoryUnlock }) {
         setSelections(selections.filter(selection => selection.active));
         setPreviousSelections(selections);
 
-        // Determine the chart toppers
         const sortedSelections = [...selections].sort((a, b) => b.category_options.weight - a.category_options.weight);
-        setChartToppers(sortedSelections.slice(0, 3)); // Top 3 selections
+        setChartToppers(sortedSelections.slice(0, 3));
       } catch (error) {
         console.error('Error fetching user info or selections:', error);
         setError('Failed to load user data. Please try again later.');
@@ -61,7 +58,7 @@ function UserLandingPage({ onCategoryUnlock }) {
     fetchUserInfo();
   }, []);
 
-  const handleRemoveSelection = async (selectionId, category) => {
+  const handleRemoveSelection = async (selectionId, category, optionId) => {
     try {
       const { error } = await supabase
         .from('user_selections')
@@ -72,8 +69,8 @@ function UserLandingPage({ onCategoryUnlock }) {
         throw error;
       } else {
         setSelections(selections.filter((selection) => selection.id !== selectionId));
-        if (onCategoryUnlock) {
-          onCategoryUnlock(category);
+        if (onSelectionUnlock) {
+          onSelectionUnlock(category, optionId);
         }
       }
     } catch (error) {
@@ -81,7 +78,6 @@ function UserLandingPage({ onCategoryUnlock }) {
     }
   };
 
-  // Group selections by category
   const groupedSelections = selections.reduce((acc, selection) => {
     if (!acc[selection.category]) {
       acc[selection.category] = [];
@@ -90,7 +86,21 @@ function UserLandingPage({ onCategoryUnlock }) {
     return acc;
   }, {});
 
-  console.log('Grouped selections:', groupedSelections); // Debugging line
+  console.log('Grouped selections:', groupedSelections);
+
+  const handleRoulette = () => {
+    if (selections.length > 0) {
+      const randomSelection = selections[Math.floor(Math.random() * selections.length)];
+      alert(`Roulette selected: ${randomSelection.category_options.name}`);
+    } else {
+      alert('No selections available for roulette.');
+    }
+  };
+
+  const handleCoinToss = () => {
+    const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
+    alert(`Coin toss result: ${result}`);
+  };
 
   if (loading) {
     return <p>Loading user information...</p>;
@@ -125,7 +135,7 @@ function UserLandingPage({ onCategoryUnlock }) {
                   <li key={selection.id} className="flex justify-between items-center">
                     <span>{selection.category_options.name}</span>
                     <button
-                      onClick={() => handleRemoveSelection(selection.id, category)}
+                      onClick={() => handleRemoveSelection(selection.id, category, selection.option_id)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
                     >
                       X
@@ -138,6 +148,22 @@ function UserLandingPage({ onCategoryUnlock }) {
         ) : (
           <p>No selections made yet.</p>
         )}
+      </div>
+
+      {/* Roulette and Coin Toss Buttons */}
+      <div className="flex space-x-4 mb-6">
+        <button
+          onClick={handleRoulette}
+          className="bg-blue-500 text-white p-3 rounded-full hover:bg-blue-600 transition-transform transform hover:scale-105"
+        >
+          Roulette
+        </button>
+        <button
+          onClick={handleCoinToss}
+          className="bg-green-500 text-white p-3 rounded-full hover:bg-green-600 transition-transform transform hover:scale-105"
+        >
+          Coin Toss
+        </button>
       </div>
 
       {/* My Chart Toppers Card */}
@@ -167,4 +193,4 @@ function UserLandingPage({ onCategoryUnlock }) {
   );
 }
 
-export default UserLandingPage; 
+export default UserLandingPage;
