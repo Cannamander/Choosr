@@ -14,7 +14,7 @@ const categoryTitles = {
   // Add more categories as needed
 };
 
-function UserLandingPage({ onSelectionsCleared }) {
+function UserLandingPage() {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
   const [favorite, setFavorite] = useState(null);
@@ -76,33 +76,6 @@ function UserLandingPage({ onSelectionsCleared }) {
     }
   };
 
-  const handleRemoveAllSelections = async () => {
-    if (!user) {
-      console.error('No user found');
-      return;
-    }
-
-    console.log('Attempting to remove all selections for user:', user.id);
-
-    try {
-      const { error } = await supabase
-        .from('user_selections')
-        .delete()
-        .eq('user_id', user.id);
-
-      if (error) {
-        throw error;
-      } else {
-        console.log('All selections removed');
-        setSelections([]); // Clear the selections state
-        console.log('Selections state cleared:', selections);
-        if (onSelectionsCleared) onSelectionsCleared(); // Notify to unlock categories
-      }
-    } catch (error) {
-      console.error('Error removing all selections:', error);
-    }
-  };
-
   // Group selections by category
   const groupedSelections = selections.reduce((acc, selection) => {
     if (!acc[selection.category]) {
@@ -123,7 +96,7 @@ function UserLandingPage({ onSelectionsCleared }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center p-4">
+    <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center p-6">
       {/* Profile Section */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6 flex items-center justify-between">
         <div className="flex items-center">
@@ -134,6 +107,16 @@ function UserLandingPage({ onSelectionsCleared }) {
           </div>
         </div>
       </div>
+
+      {/* Favorites Card */}
+      {favorite && (
+        <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
+          <h3 className="text-lg font-bold mb-4 flex items-center">
+            <FaTrophy className="text-blue-400 mr-2" /> My Favs
+          </h3>
+          <p className="text-md">{favorite.category}: {favorite.category_options.name}</p>
+        </div>
+      )}
 
       {/* Current Selections */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
@@ -162,16 +145,6 @@ function UserLandingPage({ onSelectionsCleared }) {
         )}
       </div>
 
-      {/* Favorites Card */}
-      {favorite && (
-        <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-          <h3 className="text-lg font-bold mb-4 flex items-center">
-            <FaTrophy className="text-yellow-400 mr-2" /> My Favs
-          </h3>
-          <p className="text-md">{favorite.category}: {favorite.category_options.name}</p>
-        </div>
-      )}
-
       {/* Previous Selections Card */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">Previous Selections</h3>
@@ -183,13 +156,6 @@ function UserLandingPage({ onSelectionsCleared }) {
           ))}
         </ul>
       </div>
-
-      <button
-        onClick={handleRemoveAllSelections}
-        className="bg-red-500 text-white p-3 rounded-full mt-4 hover:bg-red-600 transition-transform transform hover:scale-105"
-      >
-        Remove All Selections
-      </button>
     </div>
   );
 }

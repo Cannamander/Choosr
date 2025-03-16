@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 
-function CategoryOptions({ category, onClose, lockCategory }) {
+function CategoryOptions({ category, onClose, lockCategory, onSave }) {
   const [options, setOptions] = useState([]);
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
   const [isButtonDisabled, setIsButtonDisabled] = useState(false);
@@ -19,7 +19,6 @@ function CategoryOptions({ category, onClose, lockCategory }) {
       if (error) {
         console.error('Error fetching options:', error);
       } else {
-        console.log('Options fetched:', data);
         const sortedOptions = data.sort((a, b) => b.weight - a.weight);
         setOptions(sortedOptions);
         setCurrentOptionIndex(0);
@@ -75,7 +74,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
 
     try {
       const { data: existingSelection, error: fetchError } = await supabase
-        .from('category_selections')
+        .from('user_selections')
         .select('*')
         .eq('user_id', user.id)
         .eq('option_id', currentOption.id)
@@ -88,7 +87,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
       if (existingSelection) {
         // Increment the weight if the selection already exists
         const { error: updateError } = await supabase
-          .from('category_selections')
+          .from('user_selections')
           .update({ weight: existingSelection.weight + 1 })
           .eq('id', existingSelection.id);
 
@@ -111,7 +110,7 @@ function CategoryOptions({ category, onClose, lockCategory }) {
         console.log('Inserting new selection:', newSelection);
 
         const { error: insertError } = await supabase
-          .from('category_selections')
+          .from('user_selections')
           .insert([newSelection]);
 
         if (insertError) {

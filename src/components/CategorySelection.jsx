@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import CategoryOptions from './CategoryOptions';
-import Modal from './Modal'; // Assume a Modal component is available
-import { Link } from 'react-router-dom';
+import Modal from './Modal';
 
 const categories = [
   'Food & Drink',
@@ -11,14 +10,12 @@ const categories = [
   'Fitness & Movement',
   'Social & Communication',
   'Self-Care & Mental Wellness',
-  // 'Yes/No Randomizer', // Removed from the card list
 ];
 
 function CategorySelection() {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [lockedCategories, setLockedCategories] = useState({});
-  const [coinTossResult, setCoinTossResult] = useState(null);
 
   useEffect(() => {
     const fetchLockedCategories = async () => {
@@ -41,6 +38,7 @@ function CategorySelection() {
           locked[selection.category] = true;
         });
         setLockedCategories(locked);
+        console.log('Locked categories:', locked);
       }
     };
 
@@ -58,10 +56,7 @@ function CategorySelection() {
 
   const lockCategory = (category) => {
     setLockedCategories((prev) => ({ ...prev, [category]: true }));
-  };
-
-  const unlockAllCategories = () => {
-    setLockedCategories({});
+    console.log(`Category "${category}" locked.`);
   };
 
   const handleSelectionSave = async (category, optionId) => {
@@ -79,65 +74,12 @@ function CategorySelection() {
       if (insertError) {
         throw insertError;
       } else {
-        console.log(`Selection saved for category: ${category}`);
+        console.log(`Selection saved for category: ${category}, option: ${optionId}`);
         lockCategory(category);
       }
     } catch (error) {
       console.error('Error saving selection:', error);
     }
-  };
-
-  const handleRoulette = async () => {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) {
-      console.error('User not authenticated', userError);
-      return;
-    }
-
-    for (const category of categories) {
-      const { data: options, error } = await supabase
-        .from('category_options')
-        .select('*')
-        .eq('category', category);
-
-      if (error) {
-        console.error(`Error fetching options for ${category}:`, error);
-        continue;
-      }
-
-      if (options.length > 0) {
-        const randomIndex = Math.floor(Math.random() * options.length);
-        const selectedOption = options[randomIndex];
-
-        const { data: existingSelections, error: fetchError } = await supabase
-          .from('user_selections')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('category', category);
-
-        if (fetchError) {
-          console.error('Error checking existing selections:', fetchError);
-          continue;
-        }
-
-        if (existingSelections.length === 0) {
-          const { error: insertError } = await supabase
-            .from('user_selections')
-            .insert([{ user_id: user.id, category, option_id: selectedOption.id, created_at: new Date().toISOString() }]);
-
-          if (insertError) {
-            console.error('Error saving selection:', insertError);
-          } else {
-            lockCategory(category); // Lock the category immediately
-          }
-        }
-      }
-    }
-  };
-
-  const handleCoinToss = () => {
-    const result = Math.random() < 0.5 ? 'Yes' : 'No';
-    setCoinTossResult(result);
   };
 
   return (
@@ -174,23 +116,6 @@ function CategorySelection() {
           </div>
         ))}
       </div>
-      <button
-        className="bg-blue-600 text-white p-3 rounded-full mt-8 hover:bg-blue-700 transition-transform transform hover:scale-105"
-        onClick={handleRoulette}
-      >
-        Choosr Roulette
-      </button>
-      <button
-        className="bg-green-600 text-white p-3 rounded-full mt-4 hover:bg-green-700 transition-transform transform hover:scale-105"
-        onClick={handleCoinToss}
-      >
-        Coin Toss
-      </button>
-      {coinTossResult && (
-        <div className="mt-4 text-xl font-bold">
-          Coin Toss Result: {coinTossResult}
-        </div>
-      )}
       {showModal && (
         <Modal onClose={() => setShowModal(false)}>
           <CategoryOptions
@@ -205,4 +130,4 @@ function CategorySelection() {
   );
 }
 
-export default CategorySelection; 
+export default CategorySelection;
