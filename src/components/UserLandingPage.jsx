@@ -32,8 +32,8 @@ function UserLandingPage({ onSelectionsCleared }) {
         setUser(user);
 
         const { data: selections, error: selectionsError } = await supabase
-          .from('category_selections')
-          .select('*')
+          .from('user_selections')
+          .select('id, category, option_id, created_at, category_options(name)')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
 
@@ -62,7 +62,7 @@ function UserLandingPage({ onSelectionsCleared }) {
   const handleRemoveSelection = async (selectionId) => {
     try {
       const { error } = await supabase
-        .from('category_selections')
+        .from('user_selections')
         .delete()
         .eq('id', selectionId);
 
@@ -86,7 +86,7 @@ function UserLandingPage({ onSelectionsCleared }) {
 
     try {
       const { error } = await supabase
-        .from('category_selections')
+        .from('user_selections')
         .delete()
         .eq('user_id', user.id);
 
@@ -145,7 +145,7 @@ function UserLandingPage({ onSelectionsCleared }) {
               <ul className="list-disc pl-5">
                 {selections.map((selection) => (
                   <li key={selection.id} className="flex justify-between items-center">
-                    <span>{selection.selection}</span>
+                    <span>{selection.category_options.name}</span>
                     <button
                       onClick={() => handleRemoveSelection(selection.id)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
@@ -168,7 +168,7 @@ function UserLandingPage({ onSelectionsCleared }) {
           <h3 className="text-lg font-bold mb-4 flex items-center">
             <FaTrophy className="text-yellow-400 mr-2" /> My Favs
           </h3>
-          <p className="text-md">{favorite.category}: {favorite.selection}</p>
+          <p className="text-md">{favorite.category}: {favorite.category_options.name}</p>
         </div>
       )}
 
@@ -178,7 +178,7 @@ function UserLandingPage({ onSelectionsCleared }) {
         <ul className="list-disc pl-5">
           {selections.map((selection) => (
             <li key={selection.id}>
-              {new Date(selection.created_at).toLocaleString()}: {selection.category} - {selection.selection}
+              {new Date(selection.created_at).toLocaleString()}: {selection.category} - {selection.category_options.name}
             </li>
           ))}
         </ul>

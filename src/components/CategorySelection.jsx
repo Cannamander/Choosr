@@ -64,6 +64,29 @@ function CategorySelection() {
     setLockedCategories({});
   };
 
+  const handleSelectionSave = async (category, optionId) => {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      console.error('User not authenticated', userError);
+      return;
+    }
+
+    try {
+      const { error: insertError } = await supabase
+        .from('user_selections')
+        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString() }]);
+
+      if (insertError) {
+        throw insertError;
+      } else {
+        console.log(`Selection saved for category: ${category}`);
+        lockCategory(category);
+      }
+    } catch (error) {
+      console.error('Error saving selection:', error);
+    }
+  };
+
   const handleRoulette = async () => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
@@ -170,7 +193,12 @@ function CategorySelection() {
       )}
       {showModal && (
         <Modal onClose={() => setShowModal(false)}>
-          <CategoryOptions category={selectedCategory} onClose={() => setShowModal(false)} lockCategory={lockCategory} />
+          <CategoryOptions
+            category={selectedCategory}
+            onClose={() => setShowModal(false)}
+            lockCategory={lockCategory}
+            onSave={handleSelectionSave}
+          />
         </Modal>
       )}
     </div>
