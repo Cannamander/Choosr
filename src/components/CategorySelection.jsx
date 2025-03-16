@@ -60,7 +60,11 @@ function CategorySelection({ onSelectionUnlock }) {
   };
 
   const unlockSelection = (category, optionId) => {
-    setLockedSelections((prev) => ({ ...prev, [`${category}-${optionId}`]: false }));
+    setLockedSelections((prev) => {
+      const newLockedSelections = { ...prev };
+      delete newLockedSelections[`${category}-${optionId}`];
+      return newLockedSelections;
+    });
     console.log(`Selection "${category}-${optionId}" unlocked.`);
   };
 
