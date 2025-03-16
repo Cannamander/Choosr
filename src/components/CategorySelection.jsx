@@ -12,7 +12,7 @@ const categories = [
   'Self-Care & Mental Wellness',
 ];
 
-function CategorySelection() {
+function CategorySelection({ onCategoryUnlock }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [lockedCategories, setLockedCategories] = useState({});

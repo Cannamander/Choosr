@@ -14,7 +14,7 @@ const categoryTitles = {
   // Add more categories as needed
 };
 
-function UserLandingPage() {
+function UserLandingPage({ onCategoryUnlock }) {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
   const [chartToppers, setChartToppers] = useState([]);
@@ -61,7 +61,7 @@ function UserLandingPage() {
     fetchUserInfo();
   }, []);
 
-  const handleRemoveSelection = async (selectionId) => {
+  const handleRemoveSelection = async (selectionId, category) => {
     try {
       const { error } = await supabase
         .from('user_selections')
@@ -72,7 +72,9 @@ function UserLandingPage() {
         throw error;
       } else {
         setSelections(selections.filter((selection) => selection.id !== selectionId));
-        // Optionally, you can trigger a refresh or notify the CategorySelection component to unlock the category
+        if (onCategoryUnlock) {
+          onCategoryUnlock(category);
+        }
       }
     } catch (error) {
       console.error('Error removing selection:', error);
@@ -123,7 +125,7 @@ function UserLandingPage() {
                   <li key={selection.id} className="flex justify-between items-center">
                     <span>{selection.category_options.name}</span>
                     <button
-                      onClick={() => handleRemoveSelection(selection.id)}
+                      onClick={() => handleRemoveSelection(selection.id, category)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
                     >
                       X
