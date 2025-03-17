@@ -16,6 +16,11 @@ function App() {
     // Additional logic to handle unlocking can be added here
   };
 
+  const handleSaveSelection = (category, optionId) => {
+    console.log(`Saving selection for category: ${category}, optionId: ${optionId}`);
+    // Additional logic to handle saving can be added here
+  };
+
   return (
     <Router>
       <div className="App">
@@ -32,7 +37,7 @@ function App() {
             element={
               <>
                 <CategorySelection onSelectCategory={setSelectedCategory} onSelectionUnlock={handleSelectionUnlock} />
-                {selectedCategory && <CategoryOptions category={selectedCategory} />}
+                {selectedCategory && <CategoryOptions category={selectedCategory} onSave={handleSaveSelection} />}
               </>
             }
           />

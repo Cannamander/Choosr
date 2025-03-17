@@ -58,6 +58,13 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
     }
 
     try {
+      // Check if the selection already exists to prevent duplicates
+      const existingSelection = existingSelections.find(sel => sel.option_id === optionId);
+      if (existingSelection) {
+        console.log(`Selection already exists for option: ${optionId}`);
+        return;
+      }
+
       const { error: insertError } = await supabase
         .from('user_selections')
         .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString() }]);
