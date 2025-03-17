@@ -52,10 +52,16 @@ function UserLandingPage({ onSelectionUnlock }) {
         }
 
         console.log('Fetched selections:', selections);
-        setSelections(selections.filter(selection => selection.active));
+
+        // Filter out inactive selections and remove duplicates
+        const activeSelections = selections.filter(selection => selection.active);
+        const uniqueSelections = Array.from(new Set(activeSelections.map(sel => sel.id)))
+          .map(id => activeSelections.find(sel => sel.id === id));
+
+        setSelections(uniqueSelections);
         setPreviousSelections(selections);
 
-        const sortedSelections = [...selections].sort((a, b) => b.category_options.weight - a.category_options.weight);
+        const sortedSelections = [...uniqueSelections].sort((a, b) => b.category_options.weight - a.category_options.weight);
         setChartToppers(sortedSelections.slice(0, 3));
       } catch (error) {
         console.error('Error fetching user info or selections:', error);
@@ -151,13 +157,13 @@ function UserLandingPage({ onSelectionUnlock }) {
         {Object.keys(groupedSelections).length > 0 ? (
           Object.entries(groupedSelections).map(([category, selections]) => (
             <div key={category} className="mb-4">
-              <h4 className="text-md font-semibold mb-2 flex items-center">
+              <h4 className="text-md font-semibold mb-2 flex items-center pl-6">
                 <span className="mr-2">{categoryIcons[category]}</span>
                 {categoryTitles[category] || category}
               </h4>
-              <ul className="list-disc pl-5">
+              <ul className="list-disc pl-10">
                 {selections.map((selection) => (
-                  <li key={selection.id} className="flex justify-between items-center">
+                  <li key={selection.id} className="flex justify-between items-center ml-6">
                     <span>{selection.category_options.name}</span>
                     <button
                       onClick={() => handleRemoveSelection(selection.id, category, selection.option_id)}
