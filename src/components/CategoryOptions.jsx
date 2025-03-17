@@ -2,169 +2,115 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 
-function CategoryOptions({ category, onClose, lockCategory, onSave }) {
+function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelection }) {
   const [options, setOptions] = useState([]);
-  const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
-  const [isButtonDisabled, setIsButtonDisabled] = useState(false);
-  const [hasSelected, setHasSelected] = useState({});
+  const [existingSelections, setExistingSelections] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchOptions = async () => {
-      console.log('Fetching options for category:', category);
-      const { data, error } = await supabase
+      console.log(`Fetching options for category: ${category}`);
+      const { data: options, error } = await supabase
         .from('category_options')
-        .select('id, name, category')
+        .select('*')
         .eq('category', category);
 
       if (error) {
         console.error('Error fetching options:', error);
       } else {
-        const sortedOptions = data.sort((a, b) => b.weight - a.weight);
-        setOptions(sortedOptions);
-        setCurrentOptionIndex(0);
+        setOptions(options);
+        console.log('Fetched options:', options);
       }
     };
 
-    const checkExistingSelection = async () => {
+    const fetchExistingSelections = async () => {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) {
         console.error('User not authenticated', userError);
         return;
       }
 
-      console.log('Checking existing selections for user:', user.id);
-      const { data: existingSelections, error: fetchError } = await supabase
+      console.log(`Checking existing selections for user: ${user.id}`);
+      const { data: selections, error } = await supabase
         .from('user_selections')
         .select('*')
         .eq('user_id', user.id)
         .eq('category', category);
 
-      if (fetchError) {
-        console.error('Error checking existing selections:', fetchError);
-        return;
-      }
-
-      console.log('Existing selections:', existingSelections);
-      if (existingSelections.length > 0) {
-        setHasSelected((prev) => ({ ...prev, [category]: true }));
+      if (error) {
+        console.error('Error fetching existing selections:', error);
+      } else {
+        setExistingSelections(selections);
+        console.log('Existing selections:', selections);
       }
     };
 
     fetchOptions();
-    checkExistingSelection();
+    fetchExistingSelections();
+    setLoading(false);
   }, [category]);
 
-  const handleAccept = async () => {
-    const currentOption = options[currentOptionIndex];
-    if (!currentOption) {
-      console.error('No current option selected');
-      return;
-    }
-
-    setIsButtonDisabled(true);
-
+  const handleAccept = async (optionId) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
       console.error('User not authenticated', userError);
       return;
     }
 
-    console.log('Inserting or updating selection for user:', user.id);
-    console.log('Current option:', currentOption);
-
     try {
-      const { data: existingSelection, error: fetchError } = await supabase
+      const { error: insertError } = await supabase
         .from('user_selections')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('option_id', currentOption.id)
-        .single();
+        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString() }]);
 
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        throw fetchError;
-      }
-
-      if (existingSelection) {
-        // Increment the weight if the selection already exists
-        const { error: updateError } = await supabase
-          .from('user_selections')
-          .update({ weight: existingSelection.weight + 1 })
-          .eq('id', existingSelection.id);
-
-        if (updateError) {
-          console.error('Error updating selection weight:', updateError);
-        } else {
-          console.log('Selection weight incremented');
-        }
+      if (insertError) {
+        throw insertError;
       } else {
-        // Insert new selection with default weight
-        const newSelection = {
-          user_id: user.id,
-          category,
-          option_id: currentOption.id,
-          selection: currentOption.name,
-          weight: 1,
-          created_at: new Date().toISOString(),
-        };
-
-        console.log('Inserting new selection:', newSelection);
-
-        const { error: insertError } = await supabase
-          .from('user_selections')
-          .insert([newSelection]);
-
-        if (insertError) {
-          console.error('Error inserting selection:', insertError);
-        } else {
-          console.log('Selection successfully inserted');
-        }
+        console.log(`Selection saved for category: ${category}, option: ${optionId}`);
+        lockSelection(category, optionId);
+        onSave(category, optionId);
       }
     } catch (error) {
-      console.error('Error processing selection:', error);
-    } finally {
-      setIsButtonDisabled(false);
+      console.error('Error saving selection:', error);
     }
-
-    setHasSelected((prev) => ({ ...prev, [category]: true }));
-    lockCategory(category);
-    onClose();
   };
 
-  const handlePass = () => {
-    setIsButtonDisabled(true);
-    const nextIndex = (currentOptionIndex + 1) % options.length;
-    setCurrentOptionIndex(nextIndex);
-    setIsButtonDisabled(false);
+  const handlePass = (optionId) => {
+    console.log(`Passing on option: ${optionId}`);
+    unlockSelection(category, optionId);
   };
 
-  const currentOption = options[currentOptionIndex];
+  if (loading) {
+    return <p>Loading options...</p>;
+  }
 
   return (
-    <div className="category-options p-4 text-center text-white">
-      <h3 className="text-2xl font-bold mb-4">Options for {category}</h3>
-      {currentOption && (
-        <div>
-          <p className="text-lg mb-4">{currentOption.name}</p>
-          <button
-            onClick={handleAccept}
-            className={`bg-green-500 text-white p-3 rounded-full mx-2 hover:bg-green-600 transition-transform transform hover:scale-105 ${
-              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-            disabled={isButtonDisabled || hasSelected[category]}
-          >
-            Accept
-          </button>
-          <button
-            onClick={handlePass}
-            className={`bg-red-500 text-white p-3 rounded-full mx-2 hover:bg-red-600 transition-transform transform hover:scale-105 ${
-              isButtonDisabled || hasSelected[category] ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-            disabled={isButtonDisabled || hasSelected[category]}
-          >
-            Pass
-          </button>
-        </div>
-      )}
+    <div className="category-options">
+      <h3 className="text-lg font-bold mb-4">{category}</h3>
+      <ul>
+        {options.map((option) => (
+          <li key={option.id} className="flex justify-between items-center">
+            <span>{option.name}</span>
+            <div>
+              <button
+                onClick={() => handleAccept(option.id)}
+                className="bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-transform transform hover:scale-105"
+                disabled={existingSelections.some(sel => sel.option_id === option.id)}
+              >
+                Accept
+              </button>
+              <button
+                onClick={() => handlePass(option.id)}
+                className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
+              >
+                Pass
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button onClick={onClose} className="mt-4 bg-gray-500 text-white p-2 rounded-full hover:bg-gray-600">
+        Close
+      </button>
     </div>
   );
 }
