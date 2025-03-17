@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
-import { FaUserCircle } from 'react-icons/fa';
+import { FaUserCircle, FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaBriefcase } from 'react-icons/fa';
 
 const categoryTitles = {
   'Food & Drink': 'What are we eating?!',
@@ -10,6 +10,15 @@ const categoryTitles = {
   'Entertainment': 'What are we watching or playing?',
   'Social & Communication': 'Who are we connecting with today?',
   'Self-Care & Mental Wellness': 'How are we taking care of ourselves today?',
+};
+
+const categoryIcons = {
+  'Food & Drink': <FaUtensils />,
+  'Entertainment': <FaTv />,
+  'Productivity': <FaBriefcase />,
+  'Fitness & Movement': <FaDumbbell />,
+  'Social & Communication': <FaUserFriends />,
+  'Self-Care & Mental Wellness': <FaSpa />,
 };
 
 function UserLandingPage({ onSelectionUnlock }) {
@@ -185,8 +194,9 @@ function UserLandingPage({ onSelectionUnlock }) {
         <h3 className="text-lg font-bold mb-4">Previous Selections</h3>
         <ul className="list-disc pl-5">
           {previousSelections.map((selection) => (
-            <li key={selection.id}>
-              {new Date(selection.created_at).toLocaleString()}: {selection.category} - {selection.category_options.name}
+            <li key={selection.id} className="flex items-center">
+              <span className="mr-2">{categoryIcons[selection.category]}</span>
+              <span>{new Date(selection.created_at).toLocaleString()}: {selection.category} - {selection.category_options.name}</span>
             </li>
           ))}
         </ul>

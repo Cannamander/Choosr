@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import CategoryOptions from './CategoryOptions';
 import Modal from './Modal';
-import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, FaCheckCircle } from 'react-icons/fa';
+import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, FaCheckCircle, FaBriefcase } from 'react-icons/fa';
 
 const categories = [
   { name: 'Food & Drink', icon: <FaUtensils /> },
   { name: 'Entertainment', icon: <FaTv /> },
-  { name: 'Productivity', icon: <FaDumbbell /> },
+  { name: 'Productivity', icon: <FaBriefcase /> },
   { name: 'Fitness & Movement', icon: <FaDumbbell /> },
   { name: 'Social & Communication', icon: <FaUserFriends /> },
   { name: 'Self-Care & Mental Wellness', icon: <FaSpa /> },
@@ -170,8 +170,10 @@ function CategorySelection({ onSelectionUnlock }) {
             }`}
             onClick={() => !lockedSelections[name] && handleCategoryClick(name)}
           >
-            <div className="text-4xl mb-2 mx-auto">{icon}</div>
-            <h3 className="text-xl font-semibold">{name}</h3>
+            <div className="flex flex-col items-center justify-center h-full">
+              <div className="text-4xl mb-2">{icon}</div>
+              <h3 className="text-xl font-semibold">{name}</h3>
+            </div>
             {lockedSelections[name] && (
               <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
             )}
