@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { Link } from 'react-router-dom';
 
 function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelection }) {
   const [options, setOptions] = useState([]);
+  const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
   const [existingSelections, setExistingSelections] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,49 +68,47 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
         console.log(`Selection saved for category: ${category}, option: ${optionId}`);
         lockSelection(category, optionId);
         onSave(category, optionId);
+        onClose();
       }
     } catch (error) {
       console.error('Error saving selection:', error);
     }
   };
 
-  const handlePass = (optionId) => {
-    console.log(`Passing on option: ${optionId}`);
-    unlockSelection(category, optionId);
+  const handlePass = () => {
+    const nextIndex = (currentOptionIndex + 1) % options.length;
+    setCurrentOptionIndex(nextIndex);
   };
 
   if (loading) {
     return <p>Loading options...</p>;
   }
 
+  const currentOption = options[currentOptionIndex];
+
   return (
-    <div className="category-options">
-      <h3 className="text-lg font-bold mb-4">{category}</h3>
-      <ul>
-        {options.map((option) => (
-          <li key={option.id} className="flex justify-between items-center">
-            <span>{option.name}</span>
-            <div>
-              <button
-                onClick={() => handleAccept(option.id)}
-                className="bg-green-500 text-white p-2 rounded-full hover:bg-green-600 transition-transform transform hover:scale-105"
-                disabled={existingSelections.some(sel => sel.option_id === option.id)}
-              >
-                Accept
-              </button>
-              <button
-                onClick={() => handlePass(option.id)}
-                className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
-              >
-                Pass
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <button onClick={onClose} className="mt-4 bg-gray-500 text-white p-2 rounded-full hover:bg-gray-600">
-        Close
-      </button>
+    <div className="category-options p-4 text-center text-white">
+      <h3 className="text-2xl font-bold mb-4">Options for {category}</h3>
+      {currentOption && (
+        <>
+          <p className="text-lg mb-4">{currentOption.name}</p>
+          <div>
+            <button
+              onClick={() => handleAccept(currentOption.id)}
+              className="bg-green-500 text-white p-3 rounded-full mx-2 hover:bg-green-600 transition-transform transform hover:scale-105"
+              disabled={existingSelections.some(sel => sel.option_id === currentOption.id)}
+            >
+              Accept
+            </button>
+            <button
+              onClick={handlePass}
+              className="bg-red-500 text-white p-3 rounded-full mx-2 hover:bg-red-600 transition-transform transform hover:scale-105"
+            >
+              Pass
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
