@@ -14,7 +14,8 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
       const { data: options, error } = await supabase
         .from('category_options')
         .select('*')
-        .eq('category', category);
+        .eq('category', category)
+        .order('weight', { ascending: false }); // Order by weight descending
 
       if (error) {
         console.error('Error fetching options:', error);
@@ -59,26 +60,34 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
     }
 
     try {
-      // Check if the selection already exists to prevent duplicates
-      const existingSelection = existingSelections.find(sel => sel.option_id === optionId);
+      // Check if the selection already exists and is inactive
+      const existingSelection = existingSelections.find(sel => sel.option_id === optionId && !sel.active);
       if (existingSelection) {
-        console.log(`Selection already exists for option: ${optionId}`);
-        return;
-      }
+        // Reactivate the selection
+        const { error: updateError } = await supabase
+          .from('user_selections')
+          .update({ active: true })
+          .eq('id', existingSelection.id);
 
-      const { error: insertError } = await supabase
-        .from('user_selections')
-        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true }]);
-
-      if (insertError) {
-        throw insertError;
+        if (updateError) {
+          throw updateError;
+        }
       } else {
-        console.log(`Selection saved for category: ${category}, option: ${optionId}`);
-        lockSelection(category, optionId);
-        onSave(category, optionId);
-        setSelectionMade(true);
-        onClose();
+        // Insert a new selection
+        const { error: insertError } = await supabase
+          .from('user_selections')
+          .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true }]);
+
+        if (insertError) {
+          throw insertError;
+        }
       }
+
+      console.log(`Selection saved for category: ${category}, option: ${optionId}`);
+      lockSelection(category, optionId);
+      onSave(category, optionId);
+      setSelectionMade(true);
+      onClose();
     } catch (error) {
       console.error('Error saving selection:', error);
     }
@@ -106,7 +115,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
             <button
               onClick={() => handleAccept(currentOption.id)}
               className="bg-green-500 text-white p-3 rounded-full mx-2 hover:bg-green-600 transition-transform transform hover:scale-105"
-              disabled={selectionMade || existingSelections.some(sel => sel.option_id === currentOption.id)}
+              disabled={selectionMade}
             >
               Accept
             </button>

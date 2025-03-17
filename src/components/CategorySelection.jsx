@@ -13,60 +13,49 @@ const categories = [
   { name: 'Self-Care & Mental Wellness', icon: <FaSpa /> },
 ];
 
-function CategorySelection({ onSelectionUnlock }) {
+function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [modalContent, setModalContent] = useState(null);
-  const [lockedSelections, setLockedSelections] = useState({});
+  const [lockedCategories, setLockedCategories] = useState([]);
 
   useEffect(() => {
-    const fetchLockedSelections = async () => {
+    const fetchLockedCategories = async () => {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) {
         console.error('User not authenticated', userError);
         return;
       }
 
-      const { data: selections, error } = await supabase
+      const { data: selections, error: selectionsError } = await supabase
         .from('user_selections')
-        .select('category, option_id, active')
-        .eq('user_id', user.id);
+        .select('category')
+        .eq('user_id', user.id)
+        .eq('active', true);
 
-      if (error) {
-        console.error('Error fetching selections:', error);
+      if (selectionsError) {
+        console.error('Error fetching selections:', selectionsError);
       } else {
-        const locked = {};
-        selections.forEach(selection => {
-          if (selection.active) {
-            locked[`${selection.category}-${selection.option_id}`] = true;
-          }
-        });
-        setLockedSelections(locked);
-        console.log('Locked selections:', locked);
+        const locked = selections.map(selection => selection.category);
+        setLockedCategories(locked);
       }
     };
 
-    fetchLockedSelections();
+    fetchLockedCategories();
   }, []);
 
   const handleCategoryClick = (category) => {
+    if (lockedCategories.includes(category)) {
+      console.log(`Category ${category} is locked.`);
+      return;
+    }
     setSelectedCategory(category);
     setShowModal(true);
   };
 
-  const lockSelection = (category, optionId) => {
-    setLockedSelections((prev) => ({ ...prev, [`${category}-${optionId}`]: true }));
-    console.log(`Selection "${category}-${optionId}" locked.`);
-  };
-
-  const unlockSelection = (category, optionId) => {
-    console.log(`Attempting to unlock selection for category: ${category}, optionId: ${optionId}`);
-    setLockedSelections((prev) => {
-      const newLockedSelections = { ...prev };
-      delete newLockedSelections[`${category}-${optionId}`];
-      console.log('Updated locked selections:', newLockedSelections);
-      return newLockedSelections;
-    });
+  const lockSelection = (category) => {
+    setLockedCategories((prev) => [...prev, category]);
+    console.log(`Category ${category} locked.`);
   };
 
   const handleSelectionSave = async (category, optionId) => {
@@ -79,13 +68,14 @@ function CategorySelection({ onSelectionUnlock }) {
     try {
       const { error: insertError } = await supabase
         .from('user_selections')
-        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString() }]);
+        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true }]);
 
       if (insertError) {
         throw insertError;
       } else {
         console.log(`Selection saved for category: ${category}, option: ${optionId}`);
-        lockSelection(category, optionId);
+        lockSelection(category);
+        setShowModal(false);
       }
     } catch (error) {
       console.error('Error saving selection:', error);
@@ -121,7 +111,7 @@ function CategorySelection({ onSelectionUnlock }) {
         newLockedSelections[name] = true;
       });
       newLockedSelections['Roulette'] = true; // Lock the roulette card
-      setLockedSelections(newLockedSelections);
+      setLockedCategories(categories.map(category => category.name)); // Lock all categories
 
     } catch (error) {
       console.error('Error during roulette:', error);
@@ -141,13 +131,13 @@ function CategorySelection({ onSelectionUnlock }) {
         {/* Roulette Card */}
         <div
           className={`bg-blue-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-blue-600 transition-transform transform hover:scale-105 ${
-            lockedSelections['Roulette'] ? 'opacity-50 cursor-not-allowed' : ''
+            lockedCategories.includes('Roulette') ? 'opacity-50 cursor-not-allowed' : ''
           }`}
-          onClick={() => !lockedSelections['Roulette'] && handleRoulette()}
+          onClick={() => !lockedCategories.includes('Roulette') && handleRoulette()}
         >
           <FaDice className="text-4xl mb-2 mx-auto" />
           <h3 className="text-xl font-semibold">Roulette</h3>
-          {lockedSelections['Roulette'] && (
+          {lockedCategories.includes('Roulette') && (
             <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
           )}
         </div>
@@ -166,15 +156,15 @@ function CategorySelection({ onSelectionUnlock }) {
           <div
             key={name}
             className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition-transform transform hover:scale-105 ${
-              lockedSelections[name] ? 'opacity-50 cursor-not-allowed' : ''
+              lockedCategories.includes(name) ? 'opacity-50 cursor-not-allowed' : ''
             }`}
-            onClick={() => !lockedSelections[name] && handleCategoryClick(name)}
+            onClick={() => !lockedCategories.includes(name) && handleCategoryClick(name)}
           >
             <div className="flex flex-col items-center justify-center h-full">
               <div className="text-4xl mb-2">{icon}</div>
               <h3 className="text-xl font-semibold">{name}</h3>
             </div>
-            {lockedSelections[name] && (
+            {lockedCategories.includes(name) && (
               <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
             )}
           </div>
@@ -192,7 +182,7 @@ function CategorySelection({ onSelectionUnlock }) {
               onClose={() => setShowModal(false)}
               lockSelection={lockSelection}
               onSave={handleSelectionSave}
-              unlockSelection={unlockSelection}
+              unlockSelection={(category) => setLockedCategories(lockedCategories.filter(c => c !== category))}
             />
           )}
         </Modal>

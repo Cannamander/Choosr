@@ -76,15 +76,21 @@ function UserLandingPage({ onSelectionUnlock }) {
 
   const handleRemoveSelection = async (selectionId, category, optionId) => {
     try {
+      console.log(`Attempting to remove selection with ID: ${selectionId}`);
       const { error } = await supabase
         .from('user_selections')
         .update({ active: false })
         .eq('id', selectionId);
 
       if (error) {
+        console.error('Error updating selection to inactive:', error);
         throw error;
       } else {
-        setSelections(selections.filter((selection) => selection.id !== selectionId));
+        console.log(`Selection with ID: ${selectionId} marked as inactive.`);
+        // Immediately update the state to reflect the change
+        const updatedSelections = selections.filter((selection) => selection.id !== selectionId);
+        setSelections(updatedSelections);
+        console.log('Updated selections:', updatedSelections);
         if (onSelectionUnlock) {
           console.log(`Calling onSelectionUnlock for category: ${category}, optionId: ${optionId}`);
           onSelectionUnlock(category, optionId);
