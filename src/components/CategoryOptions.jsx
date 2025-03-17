@@ -6,6 +6,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
   const [existingSelections, setExistingSelections] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectionMade, setSelectionMade] = useState(false);
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -67,7 +68,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
 
       const { error: insertError } = await supabase
         .from('user_selections')
-        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString() }]);
+        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true }]);
 
       if (insertError) {
         throw insertError;
@@ -75,6 +76,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
         console.log(`Selection saved for category: ${category}, option: ${optionId}`);
         lockSelection(category, optionId);
         onSave(category, optionId);
+        setSelectionMade(true);
         onClose();
       }
     } catch (error) {
@@ -83,6 +85,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
   };
 
   const handlePass = () => {
+    if (selectionMade) return;
     const nextIndex = (currentOptionIndex + 1) % options.length;
     setCurrentOptionIndex(nextIndex);
   };
@@ -103,13 +106,14 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
             <button
               onClick={() => handleAccept(currentOption.id)}
               className="bg-green-500 text-white p-3 rounded-full mx-2 hover:bg-green-600 transition-transform transform hover:scale-105"
-              disabled={existingSelections.some(sel => sel.option_id === currentOption.id)}
+              disabled={selectionMade || existingSelections.some(sel => sel.option_id === currentOption.id)}
             >
               Accept
             </button>
             <button
               onClick={handlePass}
               className="bg-red-500 text-white p-3 rounded-full mx-2 hover:bg-red-600 transition-transform transform hover:scale-105"
+              disabled={selectionMade}
             >
               Pass
             </button>

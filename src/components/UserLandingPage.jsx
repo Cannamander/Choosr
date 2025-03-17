@@ -55,8 +55,8 @@ function UserLandingPage({ onSelectionUnlock }) {
 
         // Filter out inactive selections and remove duplicates
         const activeSelections = selections.filter(selection => selection.active);
-        const uniqueSelections = Array.from(new Set(activeSelections.map(sel => sel.id)))
-          .map(id => activeSelections.find(sel => sel.id === id));
+        const uniqueSelections = Array.from(new Set(activeSelections.map(sel => sel.option_id)))
+          .map(optionId => activeSelections.find(sel => sel.option_id === optionId));
 
         setSelections(uniqueSelections);
         setPreviousSelections(selections);
