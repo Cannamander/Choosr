@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 import { FaUserCircle } from 'react-icons/fa';
@@ -19,6 +19,7 @@ function UserLandingPage({ onSelectionUnlock }) {
   const [previousSelections, setPreviousSelections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const scrollRef = useRef(null);
 
   useEffect(() => {
     const fetchUserInfo = async () => {
@@ -89,18 +90,29 @@ function UserLandingPage({ onSelectionUnlock }) {
 
   console.log('Grouped selections:', groupedSelections);
 
-  const handleRoulette = () => {
-    if (selections.length > 0) {
-      const randomSelection = selections[Math.floor(Math.random() * selections.length)];
-      alert(`Roulette selected: ${randomSelection.category_options.name}`);
-    } else {
-      alert('No selections available for roulette.');
-    }
-  };
+  const handleMouseDown = (e) => {
+    const scrollElement = scrollRef.current;
+    scrollElement.style.cursor = 'grabbing';
+    scrollElement.style.userSelect = 'none';
 
-  const handleCoinToss = () => {
-    const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
-    alert(`Coin toss result: ${result}`);
+    const startY = e.pageY - scrollElement.offsetTop;
+    const scrollTop = scrollElement.scrollTop;
+
+    const onMouseMove = (e) => {
+      const y = e.pageY - scrollElement.offsetTop;
+      const walk = y - startY;
+      scrollElement.scrollTop = scrollTop - walk;
+    };
+
+    const onMouseUp = () => {
+      scrollElement.style.cursor = 'grab';
+      scrollElement.style.removeProperty('user-select');
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
   };
 
   if (loading) {
@@ -151,22 +163,6 @@ function UserLandingPage({ onSelectionUnlock }) {
         )}
       </div>
 
-      {/* Roulette and Coin Toss Buttons */}
-      <div className="flex space-x-4 mb-6">
-        <button
-          onClick={handleRoulette}
-          className="bg-blue-500 text-white p-3 rounded-full hover:bg-blue-600 transition-transform transform hover:scale-105"
-        >
-          Roulette
-        </button>
-        <button
-          onClick={handleCoinToss}
-          className="bg-green-500 text-white p-3 rounded-full hover:bg-green-600 transition-transform transform hover:scale-105"
-        >
-          Coin Toss
-        </button>
-      </div>
-
       {/* My Chart Toppers Card */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">My Chart Toppers</h3>
@@ -180,7 +176,12 @@ function UserLandingPage({ onSelectionUnlock }) {
       </div>
 
       {/* Previous Selections Card */}
-      <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
+      <div
+        className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6 hide-scrollbar"
+        style={{ maxHeight: '300px', overflowY: 'auto', cursor: 'grab' }}
+        ref={scrollRef}
+        onMouseDown={handleMouseDown}
+      >
         <h3 className="text-lg font-bold mb-4">Previous Selections</h3>
         <ul className="list-disc pl-5">
           {previousSelections.map((selection) => (
@@ -190,6 +191,17 @@ function UserLandingPage({ onSelectionUnlock }) {
           ))}
         </ul>
       </div>
+      <style jsx>{`
+        /* Hide scrollbar for WebKit browsers */
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        /* Hide scrollbar for Firefox */
+        .hide-scrollbar {
+          scrollbar-width: none;
+          -ms-overflow-style: none; /* IE and Edge */
+        }
+      `}</style>
     </div>
   );
 }
