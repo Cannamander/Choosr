@@ -60,12 +60,13 @@ function CategorySelection({ onSelectionUnlock }) {
   };
 
   const unlockSelection = (category, optionId) => {
+    console.log(`Attempting to unlock selection for category: ${category}, optionId: ${optionId}`);
     setLockedSelections((prev) => {
       const newLockedSelections = { ...prev };
       delete newLockedSelections[`${category}-${optionId}`];
+      console.log('Updated locked selections:', newLockedSelections);
       return newLockedSelections;
     });
-    console.log(`Selection "${category}-${optionId}" unlocked.`);
   };
 
   const handleSelectionSave = async (category, optionId) => {

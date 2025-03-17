@@ -7,7 +7,6 @@ import UserLandingPage from './components/UserLandingPage.jsx';
 import StartPage from './components/StartPage.jsx';
 import HomePage from './components/HomePage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
-import Header from './components/Header';
 
 function App() {
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -19,7 +18,6 @@ function App() {
 
   return (
     <Router>
-      <Header />
       <div className="App">
         <nav className="p-4 bg-gray-800 text-white">
           <Link to="/auth" className="mr-4 hover:underline">Sign In/Up</Link>

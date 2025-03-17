@@ -70,6 +70,7 @@ function UserLandingPage({ onSelectionUnlock }) {
       } else {
         setSelections(selections.filter((selection) => selection.id !== selectionId));
         if (onSelectionUnlock) {
+          console.log(`Calling onSelectionUnlock for category: ${category}, optionId: ${optionId}`);
           onSelectionUnlock(category, optionId);
         }
       }
