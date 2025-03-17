@@ -151,7 +151,10 @@ function UserLandingPage({ onSelectionUnlock }) {
         {Object.keys(groupedSelections).length > 0 ? (
           Object.entries(groupedSelections).map(([category, selections]) => (
             <div key={category} className="mb-4">
-              <h4 className="text-md font-semibold mb-2">{categoryTitles[category] || category}</h4>
+              <h4 className="text-md font-semibold mb-2 flex items-center">
+                <span className="mr-2">{categoryIcons[category]}</span>
+                {categoryTitles[category] || category}
+              </h4>
               <ul className="list-disc pl-5">
                 {selections.map((selection) => (
                   <li key={selection.id} className="flex justify-between items-center">
@@ -177,8 +180,9 @@ function UserLandingPage({ onSelectionUnlock }) {
         <h3 className="text-lg font-bold mb-4">My Chart Toppers</h3>
         <ul className="list-disc pl-5">
           {chartToppers.map((selection) => (
-            <li key={selection.id}>
-              {selection.category}: {selection.category_options.name} (Weight: {selection.category_options.weight})
+            <li key={selection.id} className="flex items-center">
+              <span className="mr-2">{categoryIcons[selection.category]}</span>
+              <span>{selection.category}: {selection.category_options.name} (Weight: {selection.category_options.weight})</span>
             </li>
           ))}
         </ul>
