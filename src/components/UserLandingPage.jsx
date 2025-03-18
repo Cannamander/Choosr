@@ -44,6 +44,7 @@ function UserLandingPage({ onSelectionUnlock }) {
           .from('user_selections')
           .select('id, category, option_id, created_at, active, category_options(name, weight)')
           .eq('user_id', user.id)
+          .eq('active', true)
           .order('created_at', { ascending: false });
 
         if (selectionsError) {
@@ -53,10 +54,9 @@ function UserLandingPage({ onSelectionUnlock }) {
 
         console.log('Fetched selections:', selections);
 
-        // Filter out inactive selections and remove duplicates
-        const activeSelections = selections.filter(selection => selection.active);
-        const uniqueSelections = Array.from(new Set(activeSelections.map(sel => sel.option_id)))
-          .map(optionId => activeSelections.find(sel => sel.option_id === optionId));
+        // Ensure selections are unique by option_id
+        const uniqueSelections = Array.from(new Set(selections.map(sel => sel.option_id)))
+          .map(optionId => selections.find(sel => sel.option_id === optionId));
 
         setSelections(uniqueSelections);
         setPreviousSelections(selections);
@@ -74,7 +74,7 @@ function UserLandingPage({ onSelectionUnlock }) {
     fetchUserInfo();
   }, []);
 
-  const handleRemoveSelection = async (selectionId, category, optionId) => {
+  const handleRemoveSelection = async (selectionId, category) => {
     try {
       console.log(`Attempting to remove selection with ID: ${selectionId}`);
       const { error } = await supabase
@@ -92,8 +92,8 @@ function UserLandingPage({ onSelectionUnlock }) {
         setSelections(updatedSelections);
         console.log('Updated selections:', updatedSelections);
         if (onSelectionUnlock) {
-          console.log(`Calling onSelectionUnlock for category: ${category}, optionId: ${optionId}`);
-          onSelectionUnlock(category, optionId);
+          console.log(`Calling onSelectionUnlock for category: ${category}`);
+          onSelectionUnlock(category);
         }
       }
     } catch (error) {
@@ -157,9 +157,9 @@ function UserLandingPage({ onSelectionUnlock }) {
         </div>
       </div>
 
-      {/* Current Selections */}
-      <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-        <h3 className="text-lg font-bold mb-4">Your Current Selections</h3>
+      {/* Hub Card */}
+      <div className="w-full max-w-md bg-purple-800 rounded-lg shadow-md p-4 mb-6">
+        <h3 className="text-lg font-bold mb-4">My Hub</h3>
         {Object.keys(groupedSelections).length > 0 ? (
           Object.entries(groupedSelections).map(([category, selections]) => (
             <div key={category} className="mb-4">
@@ -169,10 +169,10 @@ function UserLandingPage({ onSelectionUnlock }) {
               </h4>
               <ul className="list-disc pl-10">
                 {selections.map((selection) => (
-                  <li key={selection.id} className="flex justify-between items-center ml-6">
+                  <li key={selection.id} className="flex justify-between items-center ml-6 transition-opacity duration-300 ease-in-out">
                     <span>{selection.category_options.name}</span>
                     <button
-                      onClick={() => handleRemoveSelection(selection.id, category, selection.option_id)}
+                      onClick={() => handleRemoveSelection(selection.id, category)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
                     >
                       X
@@ -183,7 +183,7 @@ function UserLandingPage({ onSelectionUnlock }) {
             </div>
           ))
         ) : (
-          <p>No selections made yet.</p>
+          <p>No active decisions. Make one now!</p>
         )}
       </div>
 

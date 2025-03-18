@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import CategoryOptions from './CategoryOptions';
 import Modal from './Modal';
@@ -18,6 +18,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const [showModal, setShowModal] = useState(false);
   const [modalContent, setModalContent] = useState(null);
   const [lockedCategories, setLockedCategories] = useState([]);
+  const [isSaving, setIsSaving] = useState(false); // Flag to prevent duplicate saves
 
   useEffect(() => {
     const fetchLockedCategories = async () => {
@@ -58,10 +59,19 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     console.log(`Category ${category} locked.`);
   };
 
-  const handleSelectionSave = async (category, optionId) => {
+  const unlockSelection = (category) => {
+    setLockedCategories((prev) => prev.filter(c => c !== category));
+    console.log(`Category ${category} unlocked.`);
+  };
+
+  const handleSelectionSave = useCallback(async (category, optionId) => {
+    if (isSaving) return; // Prevent duplicate saves
+    setIsSaving(true);
+
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
       console.error('User not authenticated', userError);
+      setIsSaving(false);
       return;
     }
 
@@ -79,8 +89,10 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       }
     } catch (error) {
       console.error('Error saving selection:', error);
+    } finally {
+      setIsSaving(false);
     }
-  };
+  }, [isSaving]);
 
   const handleRoulette = async () => {
     try {
@@ -91,6 +103,24 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       }
 
       for (const { name } of categories) {
+        // Check if there's already an active selection for this category
+        const { data: existingSelections, error: existingError } = await supabase
+          .from('user_selections')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('category', name)
+          .eq('active', true);
+
+        if (existingError) {
+          console.error(`Error checking existing selections for category ${name}:`, existingError);
+          continue;
+        }
+
+        if (existingSelections.length > 0) {
+          console.log(`Skipping category ${name} as it already has an active selection.`);
+          continue;
+        }
+
         const { data: options, error: optionsError } = await supabase
           .from('category_options')
           .select('id')
@@ -182,7 +212,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
               onClose={() => setShowModal(false)}
               lockSelection={lockSelection}
               onSave={handleSelectionSave}
-              unlockSelection={(category) => setLockedCategories(lockedCategories.filter(c => c !== category))}
+              unlockSelection={unlockSelection}
             />
           )}
         </Modal>

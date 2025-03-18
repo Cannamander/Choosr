@@ -7,13 +7,14 @@ import UserLandingPage from './components/UserLandingPage.jsx';
 import StartPage from './components/StartPage.jsx';
 import HomePage from './components/HomePage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
+import Header from './components/Header';
 
 function App() {
   const [selectedCategory, setSelectedCategory] = useState(null);
 
-  const handleSelectionUnlock = (category, optionId) => {
-    console.log(`Unlocking selection for category: ${category}, optionId: ${optionId}`);
-    // Additional logic to handle unlocking can be added here
+  const handleSelectionUnlock = (category) => {
+    console.log(`Unlocking category: ${category}`);
+    // Implement any additional logic needed to handle unlocking
   };
 
   const handleSaveSelection = (category, optionId) => {
@@ -23,6 +24,7 @@ function App() {
 
   return (
     <Router>
+      <Header />
       <div className="App">
         <nav className="p-4 bg-gray-800 text-white">
           <Link to="/auth" className="mr-4 hover:underline">Sign In/Up</Link>

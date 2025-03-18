@@ -7,6 +7,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
   const [existingSelections, setExistingSelections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectionMade, setSelectionMade] = useState(false);
+  const [isSaving, setIsSaving] = useState(false); // Flag to prevent duplicate saves
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -52,44 +53,49 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
     setLoading(false);
   }, [category]);
 
-  const handleAccept = async (optionId) => {
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) {
-      console.error('User not authenticated', userError);
-      return;
-    }
+  const handleSave = async (optionId) => {
+    if (isSaving) return; // Prevent duplicate saves
+    setIsSaving(true);
 
     try {
-      // Check if the selection already exists and is inactive
-      const existingSelection = existingSelections.find(sel => sel.option_id === optionId && !sel.active);
-      if (existingSelection) {
-        // Reactivate the selection
-        const { error: updateError } = await supabase
-          .from('user_selections')
-          .update({ active: true })
-          .eq('id', existingSelection.id);
-
-        if (updateError) {
-          throw updateError;
-        }
-      } else {
-        // Insert a new selection
-        const { error: insertError } = await supabase
-          .from('user_selections')
-          .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true }]);
-
-        if (insertError) {
-          throw insertError;
-        }
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error('User not authenticated', userError);
+        setIsSaving(false);
+        return;
       }
 
-      console.log(`Selection saved for category: ${category}, option: ${optionId}`);
+      // Check for existing selections
+      console.log(`Checking existing selections for user: ${user.id}`);
+      const { data: existingSelections, error: existingError } = await supabase
+        .from('user_selections')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('category', category)
+        .eq('active', true);
+
+      if (existingError) {
+        console.error('Error checking existing selections:', existingError);
+        setIsSaving(false);
+        return;
+      }
+
+      console.log('Existing selections:', existingSelections);
+
+      if (existingSelections.length > 0) {
+        console.log(`Category ${category} already has an active selection.`);
+        setIsSaving(false);
+        return;
+      }
+
+      // Save the new selection
+      await onSave(category, optionId);
       lockSelection(category, optionId);
-      onSave(category, optionId);
-      setSelectionMade(true);
       onClose();
     } catch (error) {
       console.error('Error saving selection:', error);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -113,7 +119,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
           <p className="text-lg mb-4">{currentOption.name}</p>
           <div>
             <button
-              onClick={() => handleAccept(currentOption.id)}
+              onClick={() => handleSave(currentOption.id)}
               className="bg-green-500 text-white p-3 rounded-full mx-2 hover:bg-green-600 transition-transform transform hover:scale-105"
               disabled={selectionMade}
             >
