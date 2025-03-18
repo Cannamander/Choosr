@@ -33,7 +33,8 @@ function Auth() {
     }
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = async (event) => {
+    event.preventDefault();
     console.log('Attempting to sign in user:', email);
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -78,7 +79,7 @@ function Auth() {
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-6">
-        <h2 className="text-2xl font-bold mb-4 text-center">Login</h2>
+        <h2 className="text-2xl font-bold mb-4 text-center">Login or Sign Up</h2>
         <form onSubmit={handleSignIn} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-300">Email</label>
@@ -104,12 +105,22 @@ function Auth() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          <button
-            type="submit"
-            className="w-full bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-transform transform hover:scale-105"
-          >
-            Login
-          </button>
+          <div className="flex justify-between">
+            <button
+              type="button"
+              onClick={handleSignUp}
+              className="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition-transform transform hover:scale-105"
+            >
+              Sign Up
+            </button>
+            <button
+              type="submit"
+              className="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-transform transform hover:scale-105"
+            >
+              Login
+            </button>
+          </div>
+          {error && <p className="text-red-500 mt-4">{error}</p>}
         </form>
       </div>
     </div>
