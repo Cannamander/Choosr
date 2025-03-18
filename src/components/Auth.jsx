@@ -10,69 +10,88 @@ function Auth() {
 
   const handleSignUp = async () => {
     console.log('Attempting to sign up user:', email);
-    const { user, error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
     });
+
     if (error) {
       console.error('Error during signup:', error.message);
       setError(error.message);
     } else {
-      console.log('User signed up successfully:', user);
+      console.log('User signed up successfully:', data.user);
       alert('Check your email for the confirmation link!');
       // Insert user data into the users table
-      const { error: insertError } = await supabase
-        .from('users')
-        .insert([{ id: user.id, email: user.email }]);
+      if (data.user) {
+        const { error: insertError } = await supabase
+          .from('users')
+          .insert([{ id: data.user.id, email: data.user.email, created_at: new Date().toISOString() }]);
 
-      if (insertError) {
-        console.error('Error inserting user into users table:', insertError);
+        if (insertError) {
+          console.error('Error inserting user into user table:', insertError);
+        } else {
+          console.log('User inserted into user table:', data.user.id);
+        }
       } else {
-        console.log('User inserted into users table:', user.id);
+        console.error('No user data returned from signup.');
       }
     }
   };
 
-  const handleSignIn = async (event) => {
-    event.preventDefault();
-    console.log('Attempting to sign in user:', email);
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    console.log('Attempting to log in user:', email);
+    try {
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (error) {
-      console.error('Error during sign in:', error.message);
-      setError(error.message);
-    } else {
+      console.log('Supabase login response:', data);
+
+      if (loginError) {
+        console.error('Login error:', loginError);
+        throw loginError;
+      }
+
       const user = data.user;
-      console.log('Successfully signed in!');
+      console.log('Logged in user:', user);
 
-      // Check if user exists in the users table
-      const { data: existingUser, error: fetchError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-
-      if (fetchError) {
-        console.error('Error fetching user from users table:', fetchError);
-      } else if (!existingUser) {
-        // Insert user data into the users table if not exists
-        const { error: insertError } = await supabase
+      if (user) {
+        // Check if user exists in the 'user' table
+        const { data: existingUser, error: fetchError } = await supabase
           .from('users')
-          .insert([{ id: user.id, email: user.email }]);
+          .select('id')
+          .eq('id', user.id)
+          .single();
 
-        if (insertError) {
-          console.error('Error inserting user into users table:', insertError);
-        } else {
-          console.log('User inserted into users table:', user.id);
+        console.log('Existing user fetch response:', existingUser);
+
+        if (fetchError && fetchError.code !== 'PGRST116') { // Handle case where no rows are returned
+          console.error('Error fetching user:', fetchError);
         }
-      } else {
-        console.log('User already exists in users table:', existingUser);
+
+        if (!existingUser) {
+          console.log('User does not exist in the user table, inserting...');
+          // Insert new user into the 'user' table
+          const { error: insertError } = await supabase
+            .from('users')
+            .insert([{ id: user.id, email: user.email, created_at: new Date().toISOString() }]);
+
+          if (insertError) {
+            console.error('Error inserting new user:', insertError);
+          } else {
+            console.log('New user inserted into the user table.');
+          }
+        } else {
+          console.log('User already exists in the user table.');
+        }
       }
 
       navigate('/start');
+    } catch (error) {
+      console.error('Error during login:', error);
+      setError('Failed to log in. Please check your credentials and try again.');
     }
   };
 
@@ -80,7 +99,7 @@ function Auth() {
     <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-6">
         <h2 className="text-2xl font-bold mb-4 text-center">Login or Sign Up</h2>
-        <form onSubmit={handleSignIn} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-300">Email</label>
             <input
