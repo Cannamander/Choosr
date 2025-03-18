@@ -25,7 +25,7 @@ function Auth() {
       if (data.user) {
         const { error: insertError } = await supabase
           .from('users')
-          .insert([{ id: data.user.id, email: data.user.email, created_at: new Date().toISOString() }]);
+          .insert([{ id: data.user.id, email: data.user.email, name: '', profile_pic: '' }]);
 
         if (insertError) {
           console.error('Error inserting user into user table:', insertError);
@@ -76,7 +76,7 @@ function Auth() {
           // Insert new user into the 'user' table
           const { error: insertError } = await supabase
             .from('users')
-            .insert([{ id: user.id, email: user.email, created_at: new Date().toISOString() }]);
+            .insert([{ id: data.user.id, email: data.user.email, name: '', profile_pic: '' }]);
 
           if (insertError) {
             console.error('Error inserting new user:', insertError);
