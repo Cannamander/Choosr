@@ -41,29 +41,29 @@ function UserLandingPage({ onSelectionUnlock }) {
 
         setUser(user);
 
-        const { data: selections, error: selectionsError } = await supabase
+        const { data: userSelections, error: selectionsError } = await supabase
           .from('user_selections')
           .select('id, category, option_id, created_at, active, category_options(name, weight)')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
 
         if (selectionsError) {
-          console.error('Error fetching selections:', selectionsError);
+          console.error('Error fetching user selections:', selectionsError);
           throw selectionsError;
         }
 
-        console.log('Fetched selections:', selections);
+        console.log('Fetched selections:', userSelections);
 
         // Filter active selections for My Hub
-        const activeSelections = selections.filter(sel => sel.active);
+        const activeSelections = userSelections.filter(sel => sel.active);
         setActiveSelections(activeSelections);
 
         // Ensure selections are unique by option_id
-        const uniqueSelections = Array.from(new Set(selections.map(sel => sel.option_id)))
-          .map(optionId => selections.find(sel => sel.option_id === optionId));
+        const uniqueSelections = Array.from(new Set(userSelections.map(sel => sel.option_id)))
+          .map(optionId => userSelections.find(sel => sel.option_id === optionId));
 
         setSelections(uniqueSelections);
-        setPreviousSelections(selections);
+        setPreviousSelections(userSelections);
 
         const sortedSelections = [...uniqueSelections].sort((a, b) => b.category_options.weight - a.category_options.weight);
         setChartToppers(sortedSelections.slice(0, 3));

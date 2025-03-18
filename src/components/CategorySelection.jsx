@@ -76,31 +76,32 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     }
 
     try {
-      const { data: existingSelection, error: fetchError } = await supabase
+      const { data: existingSelections, error: fetchError } = await supabase
         .from('user_selections')
         .select('id, weight')
         .eq('user_id', user.id)
         .eq('category', category)
-        .eq('option_id', optionId)
-        .single();
+        .eq('option_id', optionId);
 
       if (fetchError) {
-        console.error('Error fetching existing selection:', fetchError);
+        console.error('Error fetching existing selections:', fetchError);
       }
 
-      if (existingSelection) {
-        // Update the weight if the selection already exists
-        const newWeight = existingSelection.weight + (isRoulette ? 0 : 1);
-        console.log(`Updating weight for selection ID ${existingSelection.id}: current weight = ${existingSelection.weight}, new weight = ${newWeight}`);
-        const { error: updateError } = await supabase
-          .from('user_selections')
-          .update({ weight: newWeight })
-          .eq('id', existingSelection.id);
+      if (existingSelections && existingSelections.length > 0) {
+        // Update the weight for all existing selections
+        for (const selection of existingSelections) {
+          const newWeight = selection.weight + (isRoulette ? 0 : 1);
+          console.log(`Updating weight for selection ID ${selection.id}: current weight = ${selection.weight}, new weight = ${newWeight}`);
+          const { error: updateError } = await supabase
+            .from('user_selections')
+            .update({ weight: newWeight })
+            .eq('id', selection.id);
 
-        if (updateError) {
-          console.error('Error updating weight:', updateError);
-        } else {
-          console.log(`Weight successfully updated for selection ID ${existingSelection.id}`);
+          if (updateError) {
+            console.error('Error updating weight:', updateError);
+          } else {
+            console.log(`Weight successfully updated for selection ID ${selection.id}`);
+          }
         }
       } else {
         // Insert a new selection
