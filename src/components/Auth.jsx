@@ -76,55 +76,42 @@ function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center">
-      <main className="flex-grow flex flex-col justify-center items-center">
-        <h2 className="text-4xl font-bold mb-6">Login or Sign Up</h2>
-        <form className="w-full max-w-sm">
-          <div className="mb-4">
-            <label className="block text-sm font-bold mb-2" htmlFor="email">
-              Email
-            </label>
+    <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-6">
+        <h2 className="text-2xl font-bold mb-4 text-center">Login</h2>
+        <form onSubmit={handleSignIn} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-300">Email</label>
             <input
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-              id="email"
               type="email"
-              placeholder="Email"
+              id="email"
+              name="email"
+              required
+              className="mt-1 block w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className="mb-4">
-            <label className="block text-sm font-bold mb-2" htmlFor="password">
-              Password
-            </label>
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-300">Password</label>
             <input
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-              id="password"
               type="password"
-              placeholder="******************"
+              id="password"
+              name="password"
+              required
+              className="mt-1 block w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          <div className="flex items-center justify-between">
-            <button
-              onClick={handleSignUp}
-              className="bg-blue-600 text-white p-3 rounded-full hover:bg-blue-700 transition-transform transform hover:scale-105"
-              type="button"
-            >
-              Sign Up
-            </button>
-            <button
-              onClick={handleSignIn}
-              className="bg-green-600 text-white p-3 rounded-full hover:bg-green-700 transition-transform transform hover:scale-105"
-              type="button"
-            >
-              Sign In
-            </button>
-          </div>
-          {error && <p className="text-red-500 mt-4">{error}</p>}
+          <button
+            type="submit"
+            className="w-full bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 transition-transform transform hover:scale-105"
+          >
+            Login
+          </button>
         </form>
-      </main>
+      </div>
     </div>
   );
 }
