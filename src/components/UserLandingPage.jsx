@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
-import { FaUserCircle, FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaBriefcase } from 'react-icons/fa';
+import { FaUserCircle, FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaBriefcase, FaTrophy } from 'react-icons/fa';
 
 const categoryTitles = {
   'Food & Drink': 'What are we eating?!',
@@ -43,9 +43,9 @@ function UserLandingPage({ onSelectionUnlock }) {
 
         const { data: userSelections, error: selectionsError } = await supabase
           .from('user_selections')
-          .select('id, category, option_id, created_at, active, category_options(name, weight)')
+          .select('id, category, option_id, created_at, active, weight, category_options(name)')
           .eq('user_id', user.id)
-          .order('created_at', { ascending: false });
+          .order('weight', { ascending: false });
 
         if (selectionsError) {
           console.error('Error fetching user selections:', selectionsError);
@@ -58,15 +58,16 @@ function UserLandingPage({ onSelectionUnlock }) {
         const activeSelections = userSelections.filter(sel => sel.active);
         setActiveSelections(activeSelections);
 
-        // Ensure selections are unique by option_id
+        // Ensure selections are unique by option_id and sort by weight
         const uniqueSelections = Array.from(new Set(userSelections.map(sel => sel.option_id)))
-          .map(optionId => userSelections.find(sel => sel.option_id === optionId));
+          .map(optionId => userSelections.find(sel => sel.option_id === optionId))
+          .sort((a, b) => b.weight - a.weight);
+
+        // Set chart toppers based on top 3 unique weights
+        setChartToppers(uniqueSelections.slice(0, 3));
 
         setSelections(uniqueSelections);
         setPreviousSelections(userSelections);
-
-        const sortedSelections = [...uniqueSelections].sort((a, b) => b.category_options.weight - a.category_options.weight);
-        setChartToppers(sortedSelections.slice(0, 3));
       } catch (error) {
         console.error('Error fetching user info or selections:', error);
         setError('Failed to load user data. Please try again later.');
@@ -194,12 +195,14 @@ function UserLandingPage({ onSelectionUnlock }) {
 
       {/* My Chart Toppers Card */}
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-4 mb-6">
-        <h3 className="text-lg font-bold mb-4">My Chart Toppers</h3>
-        <ul className="list-disc pl-5">
-          {chartToppers.map((selection) => (
+        <h3 className="text-lg font-bold mb-4 flex items-center">
+          My Chart Toppers <FaTrophy className="text-yellow-500 ml-1" />
+        </h3>
+        <ul className="list-decimal pl-5">
+          {chartToppers.map((selection, index) => (
             <li key={selection.id} className="flex items-center">
               <span className="mr-2">{categoryIcons[selection.category]}</span>
-              <span>{selection.category}: {selection.category_options.name} (Weight: {selection.category_options.weight})</span>
+              <span>{selection.category}: {selection.category_options.name}</span>
             </li>
           ))}
         </ul>
