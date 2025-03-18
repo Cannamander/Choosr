@@ -64,7 +64,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     console.log(`Category ${category} unlocked.`);
   };
 
-  const handleSelectionSave = useCallback(async (category, optionId) => {
+  const handleSelectionSave = useCallback(async (category, optionId, isRoulette = false) => {
     if (isSaving) return; // Prevent duplicate saves
     setIsSaving(true);
 
@@ -86,6 +86,20 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         console.log(`Selection saved for category: ${category}, option: ${optionId}`);
         lockSelection(category);
         setShowModal(false);
+
+        // Increment weight only if not a roulette selection
+        if (!isRoulette) {
+          const { error: weightError } = await supabase
+            .from('category_options')
+            .update({ weight: supabase.raw('weight + 1') })
+            .eq('id', optionId);
+
+          if (weightError) {
+            console.error('Error incrementing weight:', weightError);
+          } else {
+            console.log(`Weight incremented for option: ${optionId}`);
+          }
+        }
       }
     } catch (error) {
       console.error('Error saving selection:', error);
@@ -132,7 +146,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         }
 
         const randomOption = options[Math.floor(Math.random() * options.length)];
-        await handleSelectionSave(name, randomOption.id);
+        await handleSelectionSave(name, randomOption.id, true); // Pass true to indicate roulette selection
       }
 
       // Lock all categories and the roulette card after roulette
