@@ -24,6 +24,7 @@ const categoryIcons = {
 function UserLandingPage({ onSelectionUnlock }) {
   const [user, setUser] = useState(null);
   const [selections, setSelections] = useState([]);
+  const [activeSelections, setActiveSelections] = useState([]);
   const [chartToppers, setChartToppers] = useState([]);
   const [previousSelections, setPreviousSelections] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,6 @@ function UserLandingPage({ onSelectionUnlock }) {
           .from('user_selections')
           .select('id, category, option_id, created_at, active, category_options(name, weight)')
           .eq('user_id', user.id)
-          .eq('active', true)
           .order('created_at', { ascending: false });
 
         if (selectionsError) {
@@ -53,6 +53,10 @@ function UserLandingPage({ onSelectionUnlock }) {
         }
 
         console.log('Fetched selections:', selections);
+
+        // Filter active selections for My Hub
+        const activeSelections = selections.filter(sel => sel.active);
+        setActiveSelections(activeSelections);
 
         // Ensure selections are unique by option_id
         const uniqueSelections = Array.from(new Set(selections.map(sel => sel.option_id)))
@@ -90,6 +94,7 @@ function UserLandingPage({ onSelectionUnlock }) {
         // Immediately update the state to reflect the change
         const updatedSelections = selections.filter((selection) => selection.id !== selectionId);
         setSelections(updatedSelections);
+        setActiveSelections(updatedSelections.filter(sel => sel.active));
         console.log('Updated selections:', updatedSelections);
         if (onSelectionUnlock) {
           console.log(`Calling onSelectionUnlock for category: ${category}`);
@@ -101,7 +106,7 @@ function UserLandingPage({ onSelectionUnlock }) {
     }
   };
 
-  const groupedSelections = selections.reduce((acc, selection) => {
+  const groupedActiveSelections = activeSelections.reduce((acc, selection) => {
     if (!acc[selection.category]) {
       acc[selection.category] = [];
     }
@@ -109,7 +114,7 @@ function UserLandingPage({ onSelectionUnlock }) {
     return acc;
   }, {});
 
-  console.log('Grouped selections:', groupedSelections);
+  console.log('Grouped active selections:', groupedActiveSelections);
 
   const handleMouseDown = (e) => {
     const scrollElement = scrollRef.current;
@@ -160,8 +165,8 @@ function UserLandingPage({ onSelectionUnlock }) {
       {/* Hub Card */}
       <div className="w-full max-w-md bg-purple-800 rounded-lg shadow-md p-4 mb-6">
         <h3 className="text-lg font-bold mb-4">My Hub</h3>
-        {Object.keys(groupedSelections).length > 0 ? (
-          Object.entries(groupedSelections).map(([category, selections]) => (
+        {Object.keys(groupedActiveSelections).length > 0 ? (
+          Object.entries(groupedActiveSelections).map(([category, selections]) => (
             <div key={category} className="mb-4">
               <h4 className="text-md font-semibold mb-2 flex items-center pl-6">
                 <span className="mr-2">{categoryIcons[category]}</span>

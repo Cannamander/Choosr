@@ -141,7 +141,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         newLockedSelections[name] = true;
       });
       newLockedSelections['Roulette'] = true; // Lock the roulette card
-      setLockedCategories(categories.map(category => category.name)); // Lock all categories
+      setLockedCategories(categories.map(category => category.name).concat('Roulette')); // Lock all categories and Roulette
 
     } catch (error) {
       console.error('Error during roulette:', error);
