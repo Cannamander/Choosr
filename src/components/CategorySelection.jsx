@@ -76,9 +76,10 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     }
 
     try {
+      // Check if the selection already exists
       const { data: existingSelections, error: fetchError } = await supabase
         .from('user_selections')
-        .select('id, weight')
+        .select('weight')
         .eq('user_id', user.id)
         .eq('category', category)
         .eq('option_id', optionId);
@@ -87,44 +88,31 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         console.error('Error fetching existing selections:', fetchError);
       }
 
+      let newWeight = 1; // Default weight if no existing selection
       if (existingSelections && existingSelections.length > 0) {
-        // Update the weight for all existing selections
-        for (const selection of existingSelections) {
-          const newWeight = selection.weight + (isRoulette ? 0 : 1);
-          console.log(`Updating weight for selection ID ${selection.id}: current weight = ${selection.weight}, new weight = ${newWeight}`);
-          const { error: updateError } = await supabase
-            .from('user_selections')
-            .update({ weight: newWeight })
-            .eq('id', selection.id);
+        // If selection exists, increment the weight
+        newWeight = existingSelections[0].weight + 1;
+      }
 
-          if (updateError) {
-            console.error('Error updating weight:', updateError);
-          } else {
-            console.log(`Weight successfully updated for selection ID ${selection.id}`);
-          }
-        }
+      // Insert a new selection with the incremented weight
+      console.log(`Inserting new selection with weight = ${newWeight}`);
+      const { error: insertError } = await supabase
+        .from('user_selections')
+        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true, weight: newWeight }]);
+
+      if (insertError) {
+        console.error('Error inserting new selection:', insertError);
       } else {
-        // Insert a new selection
-        const initialWeight = isRoulette ? 0 : 1;
-        console.log(`Inserting new selection with initial weight = ${initialWeight}`);
-        const { error: insertError } = await supabase
-          .from('user_selections')
-          .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true, weight: initialWeight }]);
-
-        if (insertError) {
-          throw insertError;
-        } else {
-          console.log(`Selection saved for category: ${category}, option: ${optionId} with initial weight = ${initialWeight}`);
-          lockSelection(category);
-          setShowModal(false);
-        }
+        console.log(`Selection saved for category: ${category}, option: ${optionId} with weight = ${newWeight}`);
+        lockSelection(category);
+        setShowModal(false);
       }
     } catch (error) {
-      console.error('Error saving selection:', error);
+      console.error('Error handling selection save:', error);
     } finally {
       setIsSaving(false);
     }
-  }, [isSaving]);
+  }, [isSaving, lockedCategories]);
 
   const handleRoulette = async () => {
     try {
