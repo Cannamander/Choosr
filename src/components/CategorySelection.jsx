@@ -76,29 +76,46 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     }
 
     try {
-      const { error: insertError } = await supabase
+      const { data: existingSelection, error: fetchError } = await supabase
         .from('user_selections')
-        .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true }]);
+        .select('id, weight')
+        .eq('user_id', user.id)
+        .eq('category', category)
+        .eq('option_id', optionId)
+        .single();
 
-      if (insertError) {
-        throw insertError;
+      if (fetchError) {
+        console.error('Error fetching existing selection:', fetchError);
+      }
+
+      if (existingSelection) {
+        // Update the weight if the selection already exists
+        const newWeight = existingSelection.weight + (isRoulette ? 0 : 1);
+        console.log(`Updating weight for selection ID ${existingSelection.id}: current weight = ${existingSelection.weight}, new weight = ${newWeight}`);
+        const { error: updateError } = await supabase
+          .from('user_selections')
+          .update({ weight: newWeight })
+          .eq('id', existingSelection.id);
+
+        if (updateError) {
+          console.error('Error updating weight:', updateError);
+        } else {
+          console.log(`Weight successfully updated for selection ID ${existingSelection.id}`);
+        }
       } else {
-        console.log(`Selection saved for category: ${category}, option: ${optionId}`);
-        lockSelection(category);
-        setShowModal(false);
+        // Insert a new selection
+        const initialWeight = isRoulette ? 0 : 1;
+        console.log(`Inserting new selection with initial weight = ${initialWeight}`);
+        const { error: insertError } = await supabase
+          .from('user_selections')
+          .insert([{ user_id: user.id, category, option_id: optionId, created_at: new Date().toISOString(), active: true, weight: initialWeight }]);
 
-        // Increment weight only if not a roulette selection
-        if (!isRoulette) {
-          const { error: weightError } = await supabase
-            .from('category_options')
-            .update({ weight: supabase.raw('weight + 1') })
-            .eq('id', optionId);
-
-          if (weightError) {
-            console.error('Error incrementing weight:', weightError);
-          } else {
-            console.log(`Weight incremented for option: ${optionId}`);
-          }
+        if (insertError) {
+          throw insertError;
+        } else {
+          console.log(`Selection saved for category: ${category}, option: ${optionId} with initial weight = ${initialWeight}`);
+          lockSelection(category);
+          setShowModal(false);
         }
       }
     } catch (error) {
