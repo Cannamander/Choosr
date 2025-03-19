@@ -1,9 +1,23 @@
-import React from 'react';
-import { FaLock } from 'react-icons/fa';
+import React, { useState } from 'react';
+import { FaLock, FaSave, FaTimes } from 'react-icons/fa';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 
 function SettingsPage() {
+  const [displayName, setDisplayName] = useState('John Doe');
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleSaveDisplayName = () => {
+    // Logic to save the display name
+    console.log('Display name saved:', displayName);
+    setIsEditing(false);
+  };
+
+  const handleCancelEdit = () => {
+    // Logic to cancel editing
+    setIsEditing(false);
+  };
+
   const handleDeleteAccount = async () => {
     if (window.confirm('Are you sure? This action cannot be undone.')) {
       const { error } = await supabase.auth.api.deleteUser();
@@ -24,12 +38,35 @@ function SettingsPage() {
           <h3 className="text-xl font-semibold mb-2">Account Settings</h3>
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <span>Email</span>
-              <span className="text-gray-400">user@example.com</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Password</span>
-              <button className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Change</button>
+              <span>Display Name</span>
+              {isEditing ? (
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="bg-gray-800 text-white rounded px-3 py-1"
+                  />
+                  <FaSave
+                    className="text-green-500 cursor-pointer"
+                    onClick={handleSaveDisplayName}
+                  />
+                  <FaTimes
+                    className="text-red-500 cursor-pointer"
+                    onClick={handleCancelEdit}
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <span className="text-gray-400">{displayName}</span>
+                  <button
+                    className="text-blue-500 hover:text-blue-700"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    Edit
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
