@@ -177,9 +177,9 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const renderTooltip = (category) => {
     switch (category) {
       case 'Roulette':
-        return 'Spins roulette wheel for all categories';
+        return 'Spin to randomly Choos all categories';
       case 'Coin Toss':
-        return 'Flips a coin for heads or tails';
+        return 'Flip a coin!';
       default:
         return `Select an option from ${category}`;
     }
@@ -189,29 +189,6 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     <div className="category-selection p-8 bg-gray-900 min-h-screen flex flex-col items-center text-white">
       <h2 className="text-3xl font-bold mb-6">Choos-O-Matic</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-4xl">
-        {/* Roulette Card */}
-        <div
-          className={`bg-blue-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-blue-600 transition-transform transform hover:scale-105 ${
-            lockedCategories.includes('Roulette') ? 'opacity-50 cursor-not-allowed' : ''
-          }`}
-          onClick={() => !lockedCategories.includes('Roulette') && handleRoulette()}
-        >
-          <FaDice className="text-4xl mb-2 mx-auto" />
-          <h3 className="text-xl font-semibold">Roulette</h3>
-          {lockedCategories.includes('Roulette') && (
-            <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
-          )}
-        </div>
-
-        {/* Coin Toss Card */}
-        <div
-          className="bg-green-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-green-600 transition-transform transform hover:scale-105"
-          onClick={handleCoinToss}
-        >
-          <FaCoins className="text-4xl mb-2 mx-auto" />
-          <h3 className="text-xl font-semibold">Coin Toss</h3>
-        </div>
-
         {/* Category Cards */}
         {categories.map(({ name, icon }) => (
           <div
@@ -231,6 +208,31 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
             )}
           </div>
         ))}
+
+        {/* Roulette Card */}
+        <div
+          className={`bg-blue-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-blue-600 transition-transform transform hover:scale-105 ${
+            lockedCategories.includes('Roulette') ? 'opacity-50 cursor-not-allowed' : ''
+          }`}
+          onClick={() => !lockedCategories.includes('Roulette') && handleRoulette()}
+          title={renderTooltip('Roulette')}
+        >
+          <FaDice className="text-4xl mb-2 mx-auto" />
+          <h3 className="text-xl font-semibold">Roulette</h3>
+          {lockedCategories.includes('Roulette') && (
+            <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
+          )}
+        </div>
+
+        {/* Coin Toss Card */}
+        <div
+          className="bg-green-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-green-600 transition-transform transform hover:scale-105"
+          onClick={handleCoinToss}
+          title={renderTooltip('Coin Toss')}
+        >
+          <FaCoins className="text-4xl mb-2 mx-auto" />
+          <h3 className="text-xl font-semibold">Coin Toss</h3>
+        </div>
       </div>
       {showModal && (
         <Modal onClose={() => setShowModal(false)}>
