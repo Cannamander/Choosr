@@ -51,6 +51,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       return;
     }
     setSelectedCategory(category);
+    setModalContent(null); // Clear modal content
     setShowModal(true);
   };
 
@@ -112,7 +113,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     } finally {
       setIsSaving(false);
     }
-  }, [isSaving, lockedCategories]);
+  }, [lockedCategories, isSaving]);
 
   const handleRoulette = async () => {
     try {
@@ -171,6 +172,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const handleCoinToss = () => {
     const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
     setModalContent(`Coin toss result: ${result}`);
+    setSelectedCategory(null); // Ensure selectedCategory is cleared
     setShowModal(true);
   };
 
@@ -237,8 +239,8 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       {showModal && (
         <Modal onClose={() => setShowModal(false)}>
           {modalContent ? (
-            <div className="text-center">
-              <p className="text-lg">{modalContent}</p>
+            <div className="text-center bg-gray-800 rounded-lg shadow-lg p-6">
+              <p className="text-lg text-white">{modalContent}</p>
             </div>
           ) : (
             <CategoryOptions
