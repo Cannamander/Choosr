@@ -174,6 +174,17 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     setShowModal(true);
   };
 
+  const renderTooltip = (category) => {
+    switch (category) {
+      case 'Roulette':
+        return 'Spins roulette wheel for all categories';
+      case 'Coin Toss':
+        return 'Flips a coin for heads or tails';
+      default:
+        return `Select an option from ${category}`;
+    }
+  };
+
   return (
     <div className="category-selection p-8 bg-gray-900 min-h-screen flex flex-col items-center text-white">
       <h2 className="text-3xl font-bold mb-6">Choos-O-Matic</h2>
@@ -209,6 +220,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
               lockedCategories.includes(name) ? 'opacity-50 cursor-not-allowed' : ''
             }`}
             onClick={() => !lockedCategories.includes(name) && handleCategoryClick(name)}
+            title={renderTooltip(name)}
           >
             <div className="flex flex-col items-center justify-center h-full">
               <div className="text-4xl mb-2">{icon}</div>

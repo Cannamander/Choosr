@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
-import { FaUserCircle, FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaBriefcase, FaTrophy } from 'react-icons/fa';
+import { FaUserCircle, FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaBriefcase, FaTrophy, FaCheckCircle } from 'react-icons/fa';
 
 const categoryTitles = {
   'Food & Drink': 'What are we eating?!',
@@ -181,7 +181,7 @@ function UserLandingPage({ onSelectionUnlock }) {
                       onClick={() => handleRemoveSelection(selection.id, category)}
                       className="bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition-transform transform hover:scale-105"
                     >
-                      X
+                      <FaCheckCircle className="text-green-500 text-2xl" />
                     </button>
                   </li>
                 ))}
