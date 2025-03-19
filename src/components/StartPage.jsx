@@ -8,7 +8,7 @@ function StartPage() {
       <div className="w-full max-w-md bg-gray-800 rounded-lg shadow-md p-6">
         <h2 className="text-2xl font-bold mb-4 text-center">Welcome to Your Journey</h2>
         <p className="text-center mb-4">
-          Can't decide on any given topic? Let Choosr decide!
+          Tired of having to make trivial decisions? Hand Choosr the remote, we carefully curate suggestions based on your preferences!
         </p>
         <div className="bg-gray-800 rounded-lg shadow-lg p-6 max-w-md w-full text-center mt-4">
           <h3 className="text-xl font-semibold mb-4">How to Use Choosr</h3>
@@ -18,7 +18,7 @@ function StartPage() {
               <FaClipboardList className="text-3xl text-blue-500" />
               <div>
                 <h4 className="text-lg font-semibold">Step 1: Select a Category</h4>
-                <p className="text-sm">Choose a category to explore options.</p>
+                <p className="text-sm">Pick the category that matches your decision type.</p>
               </div>
             </div>
             {/* Step 2 */}
@@ -26,7 +26,7 @@ function StartPage() {
               <FaLightbulb className="text-3xl text-green-500" />
               <div>
                 <h4 className="text-lg font-semibold">Step 2: Choosr Provides Suggestions</h4>
-                <p className="text-sm">Get suggestions based on your tastes.</p>
+                <p className="text-sm">Choosr provides sugestions based on your tastes.</p>
               </div>
             </div>
             {/* Step 3 */}
@@ -34,7 +34,7 @@ function StartPage() {
               <FaCheckCircle className="text-3xl text-yellow-500" />
               <div>
                 <h4 className="text-lg font-semibold">Step 3: Accept and Enjoy!</h4>
-                <p className="text-sm">Confirm your selection and enjoy!</p>
+                <p className="text-sm">Confirm your selection to move on with your day, or pass for more curated suggestions!</p>
               </div>
             </div>
           </div>
