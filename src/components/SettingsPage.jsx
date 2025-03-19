@@ -36,37 +36,33 @@ function SettingsPage() {
 
         {/* Notification Settings */}
         <div className="bg-gray-700 rounded-lg p-4">
-          <h3 className="text-xl font-semibold mb-2 flex items-center">
-            Notification Settings <FaLock className="ml-2 text-yellow-500" />
-          </h3>
+          <h3 className="text-xl font-semibold mb-2">Notification Settings</h3>
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <span>Email Notifications</span>
-              <input type="checkbox" className="form-checkbox h-5 w-5 text-blue-600" />
+              <span>Email Notifications <FaLock className="ml-2 text-yellow-500" /></span>
+              <input type="checkbox" className="form-checkbox h-5 w-5 text-gray-500" disabled />
             </div>
             <div className="flex justify-between items-center">
-              <span>Push Notifications</span>
-              <input type="checkbox" className="form-checkbox h-5 w-5 text-blue-600" />
+              <span>Push Notifications <FaLock className="ml-2 text-yellow-500" /></span>
+              <input type="checkbox" className="form-checkbox h-5 w-5 text-gray-500" disabled />
             </div>
           </div>
         </div>
 
         {/* Privacy Settings */}
         <div className="bg-gray-700 rounded-lg p-4">
-          <h3 className="text-xl font-semibold mb-2 flex items-center">
-            Privacy Settings <FaLock className="ml-2 text-yellow-500" />
-          </h3>
+          <h3 className="text-xl font-semibold mb-2">Privacy Settings</h3>
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <span>Profile Visibility</span>
-              <select className="bg-gray-800 text-white rounded px-3 py-1">
+              <span>Profile Visibility <FaLock className="ml-2 text-yellow-500" /></span>
+              <select className="bg-gray-800 text-gray-500 rounded px-3 py-1" disabled>
                 <option>Public</option>
                 <option>Private</option>
               </select>
             </div>
             <div className="flex justify-between items-center">
-              <span>Search Visibility</span>
-              <select className="bg-gray-800 text-white rounded px-3 py-1">
+              <span>Search Visibility <FaLock className="ml-2 text-yellow-500" /></span>
+              <select className="bg-gray-800 text-gray-500 rounded px-3 py-1" disabled>
                 <option>Visible</option>
                 <option>Hidden</option>
               </select>
