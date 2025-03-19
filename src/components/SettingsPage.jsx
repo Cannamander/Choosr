@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import { FaLock, FaSave, FaTimes } from 'react-icons/fa';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
+import { PreferencesContext } from '../context/PreferencesContext';
 
 const categories = [
   { name: 'Food & Drink', options: ['Pizza', 'Sushi', 'Burgers'] },
@@ -15,13 +16,7 @@ const categories = [
 function SettingsPage() {
   const [displayName, setDisplayName] = useState('');
   const [isEditing, setIsEditing] = useState(false);
-  const [preferences, setPreferences] = useState(() => {
-    const initialPreferences = {};
-    categories.forEach(category => {
-      initialPreferences[category.name] = new Set(category.options); // Select all options by default
-    });
-    return initialPreferences;
-  });
+  const { preferences, setPreferences } = useContext(PreferencesContext);
   const scrollRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
@@ -48,35 +43,7 @@ function SettingsPage() {
       }
     };
 
-    const fetchPreferences = async () => {
-      const { data: { user }, error } = await supabase.auth.getUser();
-      if (error) {
-        console.error('Error fetching user:', error);
-        return;
-      }
-
-      const { data: preferencesData, error: preferencesError } = await supabase
-        .from('user_preferences')
-        .select('category, option, is_selected')
-        .eq('user_id', user.id);
-
-      if (preferencesError) {
-        console.error('Error fetching preferences:', preferencesError);
-      } else {
-        const newPreferences = {};
-        categories.forEach(category => {
-          newPreferences[category.name] = new Set(
-            preferencesData
-              .filter(pref => pref.category === category.name && pref.is_selected)
-              .map(pref => pref.option)
-          );
-        });
-        setPreferences(newPreferences);
-      }
-    };
-
     fetchUserData();
-    fetchPreferences();
   }, []);
 
   const handleSaveDisplayName = async () => {
@@ -235,7 +202,7 @@ function SettingsPage() {
                         type="checkbox"
                         name={category.name}
                         value={option}
-                        checked={preferences[category.name].has(option)}
+                        checked={preferences[category.name]?.has(option) || false}
                         onChange={() => handlePreferenceChange(category.name, option)}
                         className="form-checkbox text-blue-500"
                       />
