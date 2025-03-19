@@ -169,7 +169,8 @@ function SettingsPage() {
         <div className="bg-gray-700 rounded-lg p-4">
           <h3 className="text-xl font-semibold mb-2">Preferences</h3>
           <div
-            className="flex overflow-x-auto scrollbar-hide cursor-grab"
+            className="flex hide-scrollbar cursor-grab"
+            style={{ overflowX: 'auto' }}
             ref={scrollRef}
             onMouseDown={handleMouseDown}
             onMouseLeave={handleMouseLeave}
@@ -230,6 +231,17 @@ function SettingsPage() {
           </div>
         </div>
       </div>
+      <style jsx>{`
+        /* Hide scrollbar for WebKit browsers */
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        /* Hide scrollbar for Firefox */
+        .hide-scrollbar {
+          scrollbar-width: none;
+          -ms-overflow-style: none; /* IE and Edge */
+        }
+      `}</style>
     </div>
   );
 }
