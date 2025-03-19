@@ -1,20 +1,57 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FaLock, FaSave, FaTimes } from 'react-icons/fa';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 
 function SettingsPage() {
-  const [displayName, setDisplayName] = useState('John Doe');
+  const [displayName, setDisplayName] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
-  const handleSaveDisplayName = () => {
-    // Logic to save the display name
-    console.log('Display name saved:', displayName);
-    setIsEditing(false);
+  useEffect(() => {
+    const fetchUserData = async () => {
+      const { data: { user }, error } = await supabase.auth.getUser();
+      if (error) {
+        console.error('Error fetching user:', error);
+        return;
+      }
+
+      const { data, error: fetchError } = await supabase
+        .from('users')
+        .select('display_name')
+        .eq('id', user.id)
+        .single();
+
+      if (fetchError) {
+        console.error('Error fetching display name:', fetchError);
+      } else {
+        setDisplayName(data.display_name || '');
+      }
+    };
+
+    fetchUserData();
+  }, []);
+
+  const handleSaveDisplayName = async () => {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) {
+      console.error('Error fetching user:', error);
+      return;
+    }
+
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ display_name: displayName })
+      .eq('id', user.id);
+
+    if (updateError) {
+      console.error('Error updating display name:', updateError);
+    } else {
+      console.log('Display name saved:', displayName);
+      setIsEditing(false);
+    }
   };
 
   const handleCancelEdit = () => {
-    // Logic to cancel editing
     setIsEditing(false);
   };
 
@@ -71,39 +108,10 @@ function SettingsPage() {
           </div>
         </div>
 
-        {/* Notification Settings */}
-        <div className="bg-gray-700 rounded-lg p-4">
-          <h3 className="text-xl font-semibold mb-2">Notification Settings</h3>
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span>Email Notifications <FaLock className="ml-2 text-yellow-500" /></span>
-              <input type="checkbox" className="form-checkbox h-5 w-5 text-gray-500" disabled />
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Push Notifications <FaLock className="ml-2 text-yellow-500" /></span>
-              <input type="checkbox" className="form-checkbox h-5 w-5 text-gray-500" disabled />
-            </div>
-          </div>
-        </div>
-
         {/* Privacy Settings */}
         <div className="bg-gray-700 rounded-lg p-4">
           <h3 className="text-xl font-semibold mb-2">Privacy Settings</h3>
           <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span>Profile Visibility <FaLock className="ml-2 text-yellow-500" /></span>
-              <select className="bg-gray-800 text-gray-500 rounded px-3 py-1" disabled>
-                <option>Public</option>
-                <option>Private</option>
-              </select>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Search Visibility <FaLock className="ml-2 text-yellow-500" /></span>
-              <select className="bg-gray-800 text-gray-500 rounded px-3 py-1" disabled>
-                <option>Visible</option>
-                <option>Hidden</option>
-              </select>
-            </div>
             <div className="flex justify-between items-center mt-4">
               <button
                 className="bg-red-500 text-white p-2 rounded hover:bg-red-600"
