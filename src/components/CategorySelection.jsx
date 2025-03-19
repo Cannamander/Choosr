@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import CategoryOptions from './CategoryOptions';
 import Modal from './Modal';
 import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, FaCheckCircle, FaBriefcase } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
 
 const categories = [
   { name: 'Food & Drink', icon: <FaUtensils /> },
@@ -19,6 +20,8 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const [modalContent, setModalContent] = useState(null);
   const [lockedCategories, setLockedCategories] = useState([]);
   const [isSaving, setIsSaving] = useState(false); // Flag to prevent duplicate saves
+  const [selections, setSelections] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchLockedCategories = async () => {
@@ -107,6 +110,8 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         console.log(`Selection saved for category: ${category}, option: ${optionId} with weight = ${newWeight}`);
         lockSelection(category);
         setShowModal(false);
+        // Update selections state only after a successful save
+        setSelections((prevSelections) => [...prevSelections, category]);
       }
     } catch (error) {
       console.error('Error handling selection save:', error);
@@ -174,6 +179,11 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     setModalContent(`Coin toss result: ${result}`);
     setSelectedCategory(null); // Ensure selectedCategory is cleared
     setShowModal(true);
+  };
+
+  const handleContinue = () => {
+    // Navigate to the user landing page
+    navigate('/user-landing');
   };
 
   const renderTooltip = (category) => {
@@ -252,6 +262,14 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
             />
           )}
         </Modal>
+      )}
+      {selections.length > 0 && (
+        <button
+          onClick={handleContinue}
+          className="mt-4 bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+        >
+          I'm finished, continue to My Hub
+        </button>
       )}
     </div>
   );
