@@ -266,7 +266,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       {selections.length > 0 && (
         <button
           onClick={handleContinue}
-          className="mt-4 bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+          className="mt-4 bg-purple-800 text-white p-2 rounded hover:bg-purple-900"
         >
           I'm finished, continue to My Hub
         </button>
