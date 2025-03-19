@@ -10,6 +10,7 @@ import SettingsPage from './components/SettingsPage.jsx';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import FAQPage from './components/FAQPage';
+import { PreferencesProvider } from './context/PreferencesContext';
 
 function App() {
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -25,29 +26,31 @@ function App() {
   };
 
   return (
-    <Router>
-      <Header />
-      <div className="App">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <>
-                <CategorySelection onSelectCategory={setSelectedCategory} onSelectionUnlock={handleSelectionUnlock} />
-                {selectedCategory && <CategoryOptions category={selectedCategory} onSave={handleSaveSelection} />}
-              </>
-            }
-          />
-          <Route path="/start" element={<StartPage />} />
-          <Route path="/home" element={<HomePage />} />
-          <Route path="/auth" element={<Auth />} />
-          <Route path="/user-landing" element={<UserLandingPage onSelectionUnlock={handleSelectionUnlock} />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/faq" element={<FAQPage />} />
-        </Routes>
-      </div>
-      <Footer />
-    </Router>
+    <PreferencesProvider>
+      <Router>
+        <Header />
+        <div className="App">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <>
+                  <CategorySelection onSelectCategory={setSelectedCategory} onSelectionUnlock={handleSelectionUnlock} />
+                  {selectedCategory && <CategoryOptions category={selectedCategory} onSave={handleSaveSelection} />}
+                </>
+              }
+            />
+            <Route path="/start" element={<StartPage />} />
+            <Route path="/home" element={<HomePage />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/user-landing" element={<UserLandingPage onSelectionUnlock={handleSelectionUnlock} />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/faq" element={<FAQPage />} />
+          </Routes>
+        </div>
+        <Footer />
+      </Router>
+    </PreferencesProvider>
   );
 }
 

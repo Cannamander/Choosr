@@ -48,7 +48,35 @@ function SettingsPage() {
       }
     };
 
+    const fetchPreferences = async () => {
+      const { data: { user }, error } = await supabase.auth.getUser();
+      if (error) {
+        console.error('Error fetching user:', error);
+        return;
+      }
+
+      const { data: preferencesData, error: preferencesError } = await supabase
+        .from('user_preferences')
+        .select('category, option, is_selected')
+        .eq('user_id', user.id);
+
+      if (preferencesError) {
+        console.error('Error fetching preferences:', preferencesError);
+      } else {
+        const newPreferences = {};
+        categories.forEach(category => {
+          newPreferences[category.name] = new Set(
+            preferencesData
+              .filter(pref => pref.category === category.name && pref.is_selected)
+              .map(pref => pref.option)
+          );
+        });
+        setPreferences(newPreferences);
+      }
+    };
+
     fetchUserData();
+    fetchPreferences();
   }, []);
 
   const handleSaveDisplayName = async () => {
@@ -86,7 +114,7 @@ function SettingsPage() {
     }
   };
 
-  const handlePreferenceChange = (category, option) => {
+  const handlePreferenceChange = async (category, option) => {
     setPreferences((prevPreferences) => {
       const newPreferences = new Set(prevPreferences[category]);
       if (newPreferences.has(option)) {
@@ -99,6 +127,26 @@ function SettingsPage() {
         [category]: newPreferences,
       };
     });
+
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error) {
+      console.error('Error fetching user:', error);
+      return;
+    }
+
+    const isSelected = preferences[category].has(option);
+    const { error: upsertError } = await supabase
+      .from('user_preferences')
+      .upsert({
+        user_id: user.id,
+        category,
+        option,
+        is_selected: isSelected,
+      }, { onConflict: ['user_id', 'category', 'option'] });
+
+    if (upsertError) {
+      console.error('Error updating preferences:', upsertError);
+    }
   };
 
   const handleMouseDown = (e) => {

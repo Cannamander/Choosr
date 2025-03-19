@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useContext } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import CategoryOptions from './CategoryOptions';
 import Modal from './Modal';
 import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, FaCheckCircle, FaBriefcase } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
+import { PreferencesContext } from '../context/PreferencesContext';
 
 const categories = [
   { name: 'Food & Drink', icon: <FaUtensils /> },
@@ -22,6 +23,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const [isSaving, setIsSaving] = useState(false); // Flag to prevent duplicate saves
   const [selections, setSelections] = useState([]);
   const navigate = useNavigate();
+  const { preferences } = useContext(PreferencesContext);
 
   useEffect(() => {
     const fetchLockedCategories = async () => {
