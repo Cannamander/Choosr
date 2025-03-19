@@ -1,11 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FaLock, FaSave, FaTimes } from 'react-icons/fa';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 
+const categories = [
+  { name: 'Food & Drink', options: ['Pizza', 'Sushi', 'Burgers'] },
+  { name: 'Entertainment', options: ['Movies', 'Games', 'Music'] },
+  { name: 'Productivity', options: ['Pomodoro', 'To-Do List', 'Calendar'] },
+  { name: 'Fitness & Movement', options: ['Yoga', 'Running', 'Gym'] },
+  { name: 'Social & Communication', options: ['Chat', 'Video Call', 'Email'] },
+  { name: 'Self-Care & Mental Wellness', options: ['Meditation', 'Reading', 'Journaling'] },
+];
+
 function SettingsPage() {
   const [displayName, setDisplayName] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [preferences, setPreferences] = useState(() => {
+    const initialPreferences = {};
+    categories.forEach(category => {
+      initialPreferences[category.name] = new Set(category.options); // Select all options by default
+    });
+    return initialPreferences;
+  });
+  const scrollRef = useRef(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -66,6 +86,43 @@ function SettingsPage() {
     }
   };
 
+  const handlePreferenceChange = (category, option) => {
+    setPreferences((prevPreferences) => {
+      const newPreferences = new Set(prevPreferences[category]);
+      if (newPreferences.has(option)) {
+        newPreferences.delete(option);
+      } else {
+        newPreferences.add(option);
+      }
+      return {
+        ...prevPreferences,
+        [category]: newPreferences,
+      };
+    });
+  };
+
+  const handleMouseDown = (e) => {
+    setIsDragging(true);
+    setStartX(e.pageX - scrollRef.current.offsetLeft);
+    setScrollLeft(scrollRef.current.scrollLeft);
+  };
+
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 2; // Scroll-fast
+    scrollRef.current.scrollLeft = scrollLeft - walk;
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center p-6">
       <h2 className="text-3xl font-bold mb-6">Settings</h2>
@@ -105,6 +162,40 @@ function SettingsPage() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Preferences Settings */}
+        <div className="bg-gray-700 rounded-lg p-4">
+          <h3 className="text-xl font-semibold mb-2">Preferences</h3>
+          <div
+            className="flex overflow-x-auto scrollbar-hide cursor-grab"
+            ref={scrollRef}
+            onMouseDown={handleMouseDown}
+            onMouseLeave={handleMouseLeave}
+            onMouseUp={handleMouseUp}
+            onMouseMove={handleMouseMove}
+          >
+            {categories.map((category) => (
+              <div key={category.name} className="min-w-[200px] bg-gray-800 rounded-lg p-4 mr-4">
+                <h4 className="text-lg font-semibold">{category.name}</h4>
+                <div className="flex flex-wrap">
+                  {category.options.map((option) => (
+                    <label key={option} className="flex items-center mr-4">
+                      <input
+                        type="checkbox"
+                        name={category.name}
+                        value={option}
+                        checked={preferences[category.name].has(option)}
+                        onChange={() => handlePreferenceChange(category.name, option)}
+                        className="form-checkbox text-blue-500"
+                      />
+                      <span className="ml-2">{option}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
