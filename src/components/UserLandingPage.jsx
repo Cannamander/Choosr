@@ -31,6 +31,24 @@ function UserLandingPage({ onSelectionUnlock }) {
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
 
+  const fetchSelections = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_selections')
+        .select('id, category, category_options(name)')
+        .eq('user_id', supabase.auth.user().id)
+        .eq('active', true);
+
+      if (error) {
+        console.error('Error fetching selections:', error);
+      } else {
+        setSelections(data);
+      }
+    } catch (error) {
+      console.error('Unexpected error during fetch:', error);
+    }
+  };
+
   useEffect(() => {
     const fetchUserInfo = async () => {
       try {
@@ -66,7 +84,6 @@ function UserLandingPage({ onSelectionUnlock }) {
         // Set chart toppers based on top 3 unique weights
         setChartToppers(uniqueSelections.slice(0, 3));
 
-        setSelections(uniqueSelections);
         setPreviousSelections(userSelections);
       } catch (error) {
         console.error('Error fetching user info or selections:', error);
@@ -77,33 +94,37 @@ function UserLandingPage({ onSelectionUnlock }) {
     };
 
     fetchUserInfo();
+    fetchSelections();
   }, []);
 
-  const handleRemoveSelection = async (selectionId, category) => {
+  const handleRemoveSelection = async (id, category) => {
     try {
-      console.log(`Attempting to remove selection with ID: ${selectionId}`);
+      // Call the API to mark the selection as inactive
       const { error } = await supabase
         .from('user_selections')
         .update({ active: false })
-        .eq('id', selectionId);
+        .eq('id', id);
 
       if (error) {
-        console.error('Error updating selection to inactive:', error);
-        throw error;
-      } else {
-        console.log(`Selection with ID: ${selectionId} marked as inactive.`);
-        // Immediately update the state to reflect the change
-        const updatedSelections = selections.filter((selection) => selection.id !== selectionId);
-        setSelections(updatedSelections);
-        setActiveSelections(updatedSelections.filter(sel => sel.active));
-        console.log('Updated selections:', updatedSelections);
-        if (onSelectionUnlock) {
-          console.log(`Calling onSelectionUnlock for category: ${category}`);
-          onSelectionUnlock(category);
-        }
+        console.error('Error removing selection:', error);
+        return;
+      }
+
+      // Optimistically update local state to remove the selection from both states
+      setSelections((prevSelections) =>
+        prevSelections.filter((selection) => selection.id !== id)
+      );
+      setActiveSelections((prevActive) =>
+        prevActive.filter((selection) => selection.id !== id)
+      );
+
+      // Optionally unlock the category if needed
+      if (onSelectionUnlock) {
+        onSelectionUnlock(category);
       }
     } catch (error) {
-      console.error('Error removing selection:', error);
+      console.error('Failed to remove selection:', error);
+      // Optionally, handle the error (e.g., display an error message)
     }
   };
 
