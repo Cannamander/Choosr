@@ -5,7 +5,6 @@ import CategorySelection from './components/CategorySelection.jsx';
 import CategoryOptions from './components/CategoryOptions.jsx';
 import UserLandingPage from './components/UserLandingPage.jsx';
 import StartPage from './components/StartPage.jsx';
-import HomePage from './components/HomePage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -41,7 +40,6 @@ function App() {
               }
             />
             <Route path="/start" element={<StartPage />} />
-            <Route path="/home" element={<HomePage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/user-landing" element={<UserLandingPage onSelectionUnlock={handleSelectionUnlock} />} />
             <Route path="/settings" element={<SettingsPage />} />
