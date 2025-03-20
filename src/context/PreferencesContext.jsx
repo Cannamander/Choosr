@@ -4,23 +4,7 @@ import { supabase } from '../lib/supabaseClient';
 export const PreferencesContext = createContext();
 
 export const PreferencesProvider = ({ children }) => {
-  const [preferences, setPreferences] = useState(() => {
-    const initialPreferences = {};
-    const categories = [
-      { name: 'Food & Drink', options: ['Pizza', 'Sushi', 'Burgers'] },
-      { name: 'Entertainment', options: ['Movies', 'Games', 'Music'] },
-      { name: 'Productivity', options: ['Pomodoro', 'To-Do List', 'Calendar'] },
-      { name: 'Fitness & Movement', options: ['Yoga', 'Running', 'Gym'] },
-      { name: 'Social & Communication', options: ['Chat', 'Video Call', 'Email'] },
-      { name: 'Self-Care & Mental Wellness', options: ['Meditation', 'Reading', 'Journaling'] },
-    ];
-
-    categories.forEach(category => {
-      initialPreferences[category.name] = new Set(category.options);
-    });
-
-    return initialPreferences;
-  });
+  const [preferences, setPreferences] = useState({});
 
   useEffect(() => {
     const fetchPreferences = async () => {
@@ -30,25 +14,38 @@ export const PreferencesProvider = ({ children }) => {
         return;
       }
 
-      const { data: preferencesData, error: preferencesError } = await supabase
-        .from('user_preferences')
-        .select('category, option, is_selected')
-        .eq('user_id', user.id);
+      const { data: optionsData, error: optionsError } = await supabase
+        .from('category_options')
+        .select('category, name');
 
-      if (preferencesError) {
-        console.error('Error fetching preferences:', preferencesError);
+      if (optionsError) {
+        console.error('Error fetching category options:', optionsError);
       } else {
-        const newPreferences = { ...preferences }; // Start with the current state
-
-        preferencesData.forEach(pref => {
-          if (pref.is_selected) {
-            newPreferences[pref.category].add(pref.option);
-          } else {
-            newPreferences[pref.category].delete(pref.option);
+        const initialPreferences = {};
+        optionsData.forEach(option => {
+          if (!initialPreferences[option.category]) {
+            initialPreferences[option.category] = new Set();
           }
+          initialPreferences[option.category].add(option.name);
         });
 
-        setPreferences(newPreferences);
+        const { data: preferencesData, error: preferencesError } = await supabase
+          .from('user_preferences')
+          .select('category, option, is_selected')
+          .eq('user_id', user.id);
+
+        if (preferencesError) {
+          console.error('Error fetching preferences:', preferencesError);
+        } else {
+          preferencesData.forEach(pref => {
+            if (!pref.is_selected) {
+              initialPreferences[pref.category].delete(pref.option);
+            }
+          });
+        }
+
+        console.log('Initialized Preferences:', initialPreferences);
+        setPreferences(initialPreferences);
       }
     };
 

@@ -25,6 +25,8 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const navigate = useNavigate();
   const { preferences } = useContext(PreferencesContext);
 
+  console.log('Current Preferences:', preferences);
+
   useEffect(() => {
     const fetchLockedCategories = async () => {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -204,24 +206,29 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       <h2 className="text-3xl font-bold mb-6">Choos-O-Matic</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-4xl">
         {/* Category Cards */}
-        {categories.map(({ name, icon }) => (
-          <div
-            key={name}
-            className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition-transform transform hover:scale-105 ${
-              lockedCategories.includes(name) ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-            onClick={() => !lockedCategories.includes(name) && handleCategoryClick(name)}
-            title={renderTooltip(name)}
-          >
-            <div className="flex flex-col items-center justify-center h-full">
-              <div className="text-4xl mb-2">{icon}</div>
-              <h3 className="text-xl font-semibold">{name}</h3>
+        {categories.map(({ name, icon }) => {
+          const filteredOptions = preferences[name]?.has(name) ? [name] : [];
+          console.log(`Filtered options for ${name}:`, filteredOptions);
+
+          return (
+            <div
+              key={name}
+              className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition-transform transform hover:scale-105 ${
+                lockedCategories.includes(name) ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+              onClick={() => !lockedCategories.includes(name) && handleCategoryClick(name)}
+              title={renderTooltip(name)}
+            >
+              <div className="flex flex-col items-center justify-center h-full">
+                <div className="text-4xl mb-2">{icon}</div>
+                <h3 className="text-xl font-semibold">{name}</h3>
+              </div>
+              {lockedCategories.includes(name) && (
+                <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
+              )}
             </div>
-            {lockedCategories.includes(name) && (
-              <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
-            )}
-          </div>
-        ))}
+          );
+        })}
 
         {/* Centered Special Cards */}
         <div className="flex justify-center w-full col-span-full">

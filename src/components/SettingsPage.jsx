@@ -17,6 +17,7 @@ function SettingsPage() {
   const [displayName, setDisplayName] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const { preferences, setPreferences } = useContext(PreferencesContext);
+  const [categoryOptions, setCategoryOptions] = useState({});
   const scrollRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
@@ -43,7 +44,27 @@ function SettingsPage() {
       }
     };
 
+    const fetchCategoryOptions = async () => {
+      const { data: optionsData, error } = await supabase
+        .from('category_options')
+        .select('category, name');
+
+      if (error) {
+        console.error('Error fetching category options:', error);
+      } else {
+        const optionsByCategory = {};
+        optionsData.forEach(option => {
+          if (!optionsByCategory[option.category]) {
+            optionsByCategory[option.category] = [];
+          }
+          optionsByCategory[option.category].push(option.name);
+        });
+        setCategoryOptions(optionsByCategory);
+      }
+    };
+
     fetchUserData();
+    fetchCategoryOptions();
   }, []);
 
   const handleSaveDisplayName = async () => {
@@ -82,18 +103,19 @@ function SettingsPage() {
   };
 
   const handlePreferenceChange = async (category, option) => {
-    setPreferences((prevPreferences) => {
-      const newPreferences = new Set(prevPreferences[category]);
-      if (newPreferences.has(option)) {
-        newPreferences.delete(option);
-      } else {
-        newPreferences.add(option);
-      }
-      return {
-        ...prevPreferences,
-        [category]: newPreferences,
-      };
-    });
+    const newPreferences = new Set(preferences[category]);
+    const isSelected = newPreferences.has(option);
+
+    if (isSelected) {
+      newPreferences.delete(option);
+    } else {
+      newPreferences.add(option);
+    }
+
+    setPreferences((prevPreferences) => ({
+      ...prevPreferences,
+      [category]: newPreferences,
+    }));
 
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error) {
@@ -101,14 +123,13 @@ function SettingsPage() {
       return;
     }
 
-    const isSelected = preferences[category].has(option);
     const { error: upsertError } = await supabase
       .from('user_preferences')
       .upsert({
         user_id: user.id,
         category,
         option,
-        is_selected: isSelected,
+        is_selected: !isSelected,
       }, { onConflict: ['user_id', 'category', 'option'] });
 
     if (upsertError) {
@@ -192,18 +213,18 @@ function SettingsPage() {
             onMouseUp={handleMouseUp}
             onMouseMove={handleMouseMove}
           >
-            {categories.map((category) => (
-              <div key={category.name} className="min-w-[200px] bg-gray-800 rounded-lg p-4 mr-4">
-                <h4 className="text-lg font-semibold">{category.name}</h4>
+            {Object.entries(categoryOptions).map(([category, options]) => (
+              <div key={category} className="min-w-[200px] bg-gray-800 rounded-lg p-4 mr-4">
+                <h4 className="text-lg font-semibold">{category}</h4>
                 <div className="flex flex-wrap">
-                  {category.options.map((option) => (
+                  {options.map((option) => (
                     <label key={option} className="flex items-center mr-4">
                       <input
                         type="checkbox"
-                        name={category.name}
+                        name={category}
                         value={option}
-                        checked={preferences[category.name]?.has(option) || false}
-                        onChange={() => handlePreferenceChange(category.name, option)}
+                        checked={preferences[category]?.has(option) || false}
+                        onChange={() => handlePreferenceChange(category, option)}
                         className="form-checkbox text-blue-500"
                       />
                       <span className="ml-2">{option}</span>

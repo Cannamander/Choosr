@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { PreferencesContext } from '../context/PreferencesContext';
 
 function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelection }) {
   const [options, setOptions] = useState([]);
@@ -8,21 +9,24 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
   const [loading, setLoading] = useState(true);
   const [selectionMade, setSelectionMade] = useState(false);
   const [isSaving, setIsSaving] = useState(false); // Flag to prevent duplicate saves
+  const { preferences } = useContext(PreferencesContext);
 
   useEffect(() => {
     const fetchOptions = async () => {
       console.log(`Fetching options for category: ${category}`);
-      const { data: options, error } = await supabase
+      const { data: optionsData, error } = await supabase
         .from('category_options')
         .select('*')
-        .eq('category', category)
-        .order('weight', { ascending: false }); // Order by weight descending
+        .eq('category', category);
 
       if (error) {
         console.error('Error fetching options:', error);
       } else {
-        setOptions(options);
-        console.log('Fetched options:', options);
+        console.log('Fetched options:', optionsData);
+        // Filter options based on preferences
+        const filteredOptions = optionsData.filter(option => preferences[category]?.has(option.name));
+        console.log(`Filtered options for ${category}:`, filteredOptions);
+        setOptions(filteredOptions);
       }
     };
 
@@ -51,7 +55,7 @@ function CategoryOptions({ category, onClose, lockSelection, onSave, unlockSelec
     fetchOptions();
     fetchExistingSelections();
     setLoading(false);
-  }, [category]);
+  }, [category, preferences]);
 
   const handleSave = async (optionId) => {
     if (isSaving) return; // Prevent duplicate saves
