@@ -29,6 +29,7 @@ function UserLandingPage({ onSelectionUnlock }) {
   const [previousSelections, setPreviousSelections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [displayName, setDisplayName] = useState('');
   const scrollRef = useRef(null);
 
   const fetchSelections = async () => {
@@ -85,6 +86,18 @@ function UserLandingPage({ onSelectionUnlock }) {
         setChartToppers(uniqueSelections.slice(0, 3));
 
         setPreviousSelections(userSelections);
+
+        const { data: userData, error: userDataError } = await supabase
+          .from('users')
+          .select('display_name')
+          .eq('id', user.id)
+          .single();
+
+        if (userDataError) {
+          console.error('Error fetching display name:', userDataError);
+        } else {
+          setDisplayName(userData.display_name || 'User');
+        }
       } catch (error) {
         console.error('Error fetching user info or selections:', error);
         setError('Failed to load user data. Please try again later.');
@@ -178,7 +191,7 @@ function UserLandingPage({ onSelectionUnlock }) {
         <div className="flex items-center">
           <FaUserCircle className="text-4xl text-white mr-4" />
           <div>
-            <h2 className="text-xl font-bold">{user.email}</h2>
+            <h2 className="text-xl font-bold">{displayName}</h2>
             <Link to="/settings" className="text-blue-400 hover:underline">Settings</Link>
           </div>
         </div>

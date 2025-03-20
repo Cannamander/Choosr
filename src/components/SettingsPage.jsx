@@ -22,6 +22,7 @@ function SettingsPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+  const [currentPage, setCurrentPage] = useState(0);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -54,6 +55,7 @@ function SettingsPage() {
       } else {
         const optionsByCategory = {};
         optionsData.forEach(option => {
+          if (option.name === 'Yes/No Randomizer') return; // Exclude this option
           if (!optionsByCategory[option.category]) {
             optionsByCategory[option.category] = [];
           }
@@ -159,6 +161,13 @@ function SettingsPage() {
     scrollRef.current.scrollLeft = scrollLeft - walk;
   };
 
+  const handleScroll = () => {
+    const scrollLeft = scrollRef.current.scrollLeft;
+    const width = scrollRef.current.clientWidth;
+    const newPage = Math.round(scrollLeft / width);
+    setCurrentPage(newPage);
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center p-6">
       <h2 className="text-3xl font-bold mb-6">Settings</h2>
@@ -212,6 +221,7 @@ function SettingsPage() {
             onMouseLeave={handleMouseLeave}
             onMouseUp={handleMouseUp}
             onMouseMove={handleMouseMove}
+            onScroll={handleScroll}
           >
             {Object.entries(categoryOptions).map(([category, options]) => (
               <div key={category} className="min-w-[200px] bg-gray-800 rounded-lg p-4 mr-4">
@@ -234,6 +244,15 @@ function SettingsPage() {
               </div>
             ))}
           </div>
+          {/* Pagination Dots */}
+          <div className="flex justify-center mt-4">
+            {Object.keys(categoryOptions).map((_, index) => (
+              <span
+                key={index}
+                className={`h-2 w-2 rounded-full mx-1 ${index === currentPage ? 'bg-white' : 'bg-gray-500'}`}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Privacy Settings */}
@@ -241,12 +260,13 @@ function SettingsPage() {
           <h3 className="text-xl font-semibold mb-2">Privacy Settings</h3>
           <div className="space-y-2">
             <div className="flex justify-between items-center mt-4">
-              <button
-                className="bg-red-500 text-white p-2 rounded hover:bg-red-600"
+              <Link
+                to="#"
+                className="text-red-500 hover:text-red-700"
                 onClick={handleDeleteAccount}
               >
                 Delete Account
-              </button>
+              </Link>
             </div>
           </div>
         </div>
