@@ -1,0 +1,43 @@
+import 'dotenv/config';
+import express from 'express';
+import fetch from 'node-fetch';
+
+const app = express();
+
+app.use(express.json());
+
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
+const MODEL = 'deepseek/deepseek-r1-zero:free';
+
+app.post('/api/chat', async (req, res) => {
+  const { message } = req.body;
+  
+  try {
+    const response = await fetch(OPENROUTER_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'HTTP-Referer': 'https://your-site-url.com', // Optional
+        'X-Title': 'Your Site Name' // Optional
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [
+          { role: "user", content: message }
+        ]
+      })
+    });
+    
+    const data = await response.json();
+    const reply = data.choices && data.choices[0]?.message?.content;
+    res.json({ reply: reply || "I'm not sure how to respond to that." });
+  } catch (error) {
+    console.error("OpenRouter API Error:", error);
+    res.status(500).json({ error: "Failed to fetch response from OpenRouter" });
+  }
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`)); 

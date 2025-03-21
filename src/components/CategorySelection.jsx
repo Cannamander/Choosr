@@ -5,6 +5,7 @@ import Modal from './Modal';
 import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, FaCheckCircle, FaBriefcase } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { PreferencesContext } from '../context/PreferencesContext';
+import DeepSeekChatbot from './DeepSeekChatbot';
 
 const categories = [
   { name: 'Food & Drink', icon: <FaUtensils /> },
@@ -246,6 +247,9 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
               <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
             )}
           </div>
+
+          {/* DeepSeek Chatbot Card */}
+          <DeepSeekChatbot />
 
           {/* Coin Toss Card */}
           <div
