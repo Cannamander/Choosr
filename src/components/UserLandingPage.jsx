@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
 import { FaUserCircle, FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaBriefcase, FaTrophy, FaTimes } from 'react-icons/fa';
+import { PreferencesContext } from '../context/PreferencesContext';
 
 const categoryTitles = {
   'Food & Drink': 'What are we eating?!',
@@ -31,6 +32,7 @@ function UserLandingPage({ onSelectionUnlock }) {
   const [error, setError] = useState(null);
   const [displayName, setDisplayName] = useState('');
   const scrollRef = useRef(null);
+  const { preferences } = useContext(PreferencesContext);
 
   const fetchSelections = async () => {
     try {
@@ -110,34 +112,31 @@ function UserLandingPage({ onSelectionUnlock }) {
     fetchSelections();
   }, []);
 
-  const handleRemoveSelection = async (id, category) => {
+  const handleRemoveSelection = async (selectionId) => {
     try {
-      // Call the API to mark the selection as inactive
-      const { error } = await supabase
-        .from('user_selections')
-        .update({ active: false })
-        .eq('id', id);
-
-      if (error) {
-        console.error('Error removing selection:', error);
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error('User not authenticated', userError);
         return;
       }
 
-      // Optimistically update local state to remove the selection from both states
-      setSelections((prevSelections) =>
-        prevSelections.filter((selection) => selection.id !== id)
-      );
-      setActiveSelections((prevActive) =>
-        prevActive.filter((selection) => selection.id !== id)
-      );
+      // Remove the selection from the database
+      const { error: deleteError } = await supabase
+        .from('user_selections')
+        .delete()
+        .eq('id', selectionId)
+        .eq('user_id', user.id);
 
-      // Optionally unlock the category if needed
-      if (onSelectionUnlock) {
-        onSelectionUnlock(category);
+      if (deleteError) {
+        console.error('Error removing selection:', deleteError);
+      } else {
+        console.log(`Selection removed with ID: ${selectionId}`);
+        // Update selections state after a successful removal
+        setSelections((prevSelections) => prevSelections.filter(sel => sel.id !== selectionId));
+        setActiveSelections((prevActive) => prevActive.filter(sel => sel.id !== selectionId));
       }
     } catch (error) {
-      console.error('Failed to remove selection:', error);
-      // Optionally, handle the error (e.g., display an error message)
+      console.error('Error removing selection:', error);
     }
   };
 
@@ -212,7 +211,7 @@ function UserLandingPage({ onSelectionUnlock }) {
                   <li key={selection.id} className="flex justify-between items-center ml-6 transition-opacity duration-300 ease-in-out">
                     <span>{selection.category_options.name}</span>
                     <button
-                      onClick={() => handleRemoveSelection(selection.id, category)}
+                      onClick={() => handleRemoveSelection(selection.id)}
                       className="text-red-500 hover:text-red-700 transition-transform transform hover:scale-105"
                     >
                       <FaTimes className="text-xl" />
