@@ -30,6 +30,7 @@ const Card = styled.div`
   flex-direction: column;
   justify-content: center; /* Center content vertically */
   align-items: center; /* Center content horizontally */
+  position: relative; /* For positioning the check mark */
   &:hover {
     background-color: #1a202c;
     transform: scale(1.05);
@@ -85,7 +86,8 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         console.error('Error fetching selections:', selectionsError);
       } else {
         const locked = selections.map(selection => selection.category);
-        setLockedCategories(locked);
+        const storedLockedCategories = JSON.parse(localStorage.getItem('lockedCategories')) || [];
+        setLockedCategories([...locked, ...storedLockedCategories]);
       }
     };
 
@@ -103,12 +105,20 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   };
 
   const lockSelection = (category) => {
-    setLockedCategories((prev) => [...prev, category]);
+    setLockedCategories((prev) => {
+      const updatedLockedCategories = [...prev, category];
+      localStorage.setItem('lockedCategories', JSON.stringify(updatedLockedCategories));
+      return updatedLockedCategories;
+    });
     console.log(`Category ${category} locked.`);
   };
 
   const unlockSelection = (category) => {
-    setLockedCategories((prev) => prev.filter(c => c !== category));
+    setLockedCategories((prev) => {
+      const updatedLockedCategories = prev.filter(c => c !== category);
+      localStorage.setItem('lockedCategories', JSON.stringify(updatedLockedCategories));
+      return updatedLockedCategories;
+    });
     console.log(`Category ${category} unlocked.`);
   };
 
@@ -164,6 +174,13 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     }
   }, [lockedCategories, isSaving]);
 
+  const handleCoinToss = () => {
+    const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
+    setModalContent(`Coin toss result: ${result}`);
+    setSelectedCategory(null); // Ensure selectedCategory is cleared
+    setShowModal(true);
+  };
+
   const handleRoulette = async () => {
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -173,24 +190,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       }
 
       for (const { name } of categories) {
-        // Check if there's already an active selection for this category
-        const { data: existingSelections, error: existingError } = await supabase
-          .from('user_selections')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('category', name)
-          .eq('active', true);
-
-        if (existingError) {
-          console.error(`Error checking existing selections for category ${name}:`, existingError);
-          continue;
-        }
-
-        if (existingSelections.length > 0) {
-          console.log(`Skipping category ${name} as it already has an active selection.`);
-          continue;
-        }
-
+        // Fetch options for the category
         const { data: options, error: optionsError } = await supabase
           .from('category_options')
           .select('id')
@@ -201,28 +201,19 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
           continue;
         }
 
+        // Randomly select an option
         const randomOption = options[Math.floor(Math.random() * options.length)];
         await handleSelectionSave(name, randomOption.id, true); // Pass true to indicate roulette selection
       }
 
       // Lock all categories and the roulette card after roulette
-      const newLockedSelections = {};
-      categories.forEach(({ name }) => {
-        newLockedSelections[name] = true;
-      });
-      newLockedSelections['Roulette'] = true; // Lock the roulette card
-      setLockedCategories(categories.map(category => category.name).concat('Roulette')); // Lock all categories and Roulette
+      const allLocked = categories.map(category => category.name).concat('Roulette');
+      setLockedCategories(allLocked);
+      localStorage.setItem('lockedCategories', JSON.stringify(allLocked));
 
     } catch (error) {
       console.error('Error during roulette:', error);
     }
-  };
-
-  const handleCoinToss = () => {
-    const result = Math.random() < 0.5 ? 'Heads' : 'Tails';
-    setModalContent(`Coin toss result: ${result}`);
-    setSelectedCategory(null); // Ensure selectedCategory is cleared
-    setShowModal(true);
   };
 
   const handleContinue = () => {
@@ -262,12 +253,15 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         ))}
 
         {/* Special Cards */}
-        <SpecialCard color="#3182ce"> {/* Blue for Roulette */}
+        <SpecialCard color="#3182ce" onClick={handleRoulette} title={renderTooltip('Roulette')}> {/* Blue for Roulette */}
           <Icon><FaDice /></Icon>
           <Title>Roulette</Title>
+          {lockedCategories.includes('Roulette') && (
+            <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
+          )}
         </SpecialCard>
 
-        <SpecialCard color="#38a169"> {/* Green for Coin Toss */}
+        <SpecialCard color="#38a169" onClick={handleCoinToss} title={renderTooltip('Coin Toss')}> {/* Green for Coin Toss */}
           <Icon><FaCoins /></Icon>
           <Title>Coin Toss</Title>
         </SpecialCard>
