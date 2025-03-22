@@ -8,6 +8,11 @@ const fetchChatResponse = async (message) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message })
     });
+
+    if (!response.ok) {
+      throw new Error(`Server error: ${response.status} ${response.statusText}`);
+    }
+
     const data = await response.json();
     let cleanedReply = data.reply.replace(/\\boxed\{(.+?)\}/g, '$1').replace(/\\text\{(.+?)\}/g, '$1');
     if (cleanedReply.startsWith('"') && cleanedReply.endsWith('"')) {
@@ -98,8 +103,9 @@ function DeepSeekChatbot() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask me anything..."
+            onKeyPress={(e) => e.key === 'Enter' && handleSend()}
             className="flex-grow p-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="Ask me anything..."
           />
           <button
             onClick={handleSend}

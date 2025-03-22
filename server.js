@@ -2,7 +2,9 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const app = express();
+const port = 5000;
 
+app.use(cors());
 app.use(express.json());
 
 // Configure CORS to allow requests from your frontend
@@ -14,9 +16,9 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const MODEL = 'deepseek/deepseek-r1-zero:free';
 
-app.post('/api/chat', async (req, res) => {
-  const { message } = req.body;
-  
+app.post('/api/chat', (req, res) => {
+  console.log('Received request:', req.body);
+
   try {
     const fetch = await import('node-fetch');
     const response = await fetch.default(OPENROUTER_ENDPOINT, {
@@ -30,7 +32,7 @@ app.post('/api/chat', async (req, res) => {
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: "user", content: message }
+          { role: "user", content: req.body.message }
         ]
       })
     });
@@ -39,10 +41,11 @@ app.post('/api/chat', async (req, res) => {
     const reply = data.choices && data.choices[0]?.message?.content;
     res.json({ reply: reply || "I'm not sure how to respond to that." });
   } catch (error) {
-    console.error("OpenRouter API Error:", error);
-    res.status(500).json({ error: "Failed to fetch response from OpenRouter" });
+    console.error('Error processing request:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
   }
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`)); 
+app.listen(port, () => {
+  console.log(`Server is running on http://localhost:${port}`);
+}); 
