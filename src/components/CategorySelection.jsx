@@ -86,12 +86,25 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
         console.error('Error fetching selections:', selectionsError);
       } else {
         const locked = selections.map(selection => selection.category);
-        const storedLockedCategories = JSON.parse(localStorage.getItem('lockedCategories')) || [];
-        setLockedCategories([...locked, ...storedLockedCategories]);
+        setLockedCategories(locked);
       }
     };
 
     fetchLockedCategories();
+
+    // Subscribe to real-time updates
+    const subscription = supabase
+      .channel('public:user_selections')
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'user_selections' }, payload => {
+        const { category } = payload.old;
+        console.log(`Unlocking category: ${category}`); // Debug log
+        unlockSelection(category);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscription);
+    };
   }, []);
 
   const handleCategoryClick = (category) => {
@@ -117,6 +130,7 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     setLockedCategories((prev) => {
       const updatedLockedCategories = prev.filter(c => c !== category);
       localStorage.setItem('lockedCategories', JSON.stringify(updatedLockedCategories));
+      console.log(`Updated locked categories in local storage: ${JSON.stringify(updatedLockedCategories)}`); // Debug log
       return updatedLockedCategories;
     });
     console.log(`Category ${category} unlocked.`);

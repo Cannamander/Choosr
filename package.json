@@ -11,7 +11,7 @@
     "eject": "react-scripts eject"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.0.0",
+    "@supabase/supabase-js": "^2.49.1",
     "@tailwindcss/vite": "^4.0.13",
     "cors": "^2.8.5",
     "deepseek": "^0.0.2",
