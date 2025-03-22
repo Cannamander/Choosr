@@ -7,7 +7,7 @@ app.use(express.json());
 
 // Configure CORS to allow requests from your frontend
 app.use(cors({
-  origin: 'http://localhost:5173' // Replace with your frontend's URL
+  origin: 'http://localhost:5173' // Ensure this matches your frontend's URL
 }));
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
