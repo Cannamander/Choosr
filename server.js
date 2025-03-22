@@ -16,12 +16,28 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const MODEL = 'deepseek/deepseek-r1-zero:free';
 
-app.post('/api/chat', (req, res) => {
+async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const fetch = (await import('node-fetch')).default;
+      const response = await fetch(url, options);
+      if (response.ok) {
+        return response;
+      }
+      console.log(`Attempt ${i + 1} failed: ${response.statusText}`);
+    } catch (error) {
+      console.log(`Attempt ${i + 1} failed: ${error.message}`);
+    }
+    await new Promise(res => setTimeout(res, delay));
+  }
+  throw new Error('All retry attempts failed');
+}
+
+app.post('/api/chat', async (req, res) => {
   console.log('Received request:', req.body);
 
   try {
-    const fetch = await import('node-fetch');
-    const response = await fetch.default(OPENROUTER_ENDPOINT, {
+    const response = await fetchWithRetry(OPENROUTER_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -36,13 +52,20 @@ app.post('/api/chat', (req, res) => {
         ]
       })
     });
-    
+
     const data = await response.json();
-    const reply = data.choices && data.choices[0]?.message?.content;
+    console.log('API Response:', data);
+
+    let reply = data.choices && data.choices[0]?.message?.content;
+
+    if (reply) {
+      reply = reply.replace(/\\boxed\{([^}]+)\}/g, '$1').replace(/\\text\{([^}]+)\}/g, '$1');
+    }
+
     res.json({ reply: reply || "I'm not sure how to respond to that." });
   } catch (error) {
     console.error('Error processing request:', error);
-    res.status(500).json({ error: 'Internal Server Error' });
+    res.status(503).json({ error: 'Service Unavailable. Please try again later.' });
   }
 });
 
