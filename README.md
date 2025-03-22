@@ -29,7 +29,7 @@ The Decision Fatigue Reducer is an AI-enhanced web application designed to help 
   - **OpenRouter**: Provides AI-driven recommendations using the OpenAI-compatible API.
 
 - **Hosting**: 
-  - **Vercel**: For deploying the frontend.
+  - **Vercel**: For deploying the frontend and serverless functions.
   - **Supabase**: For managing backend services.
 
 ## Features
@@ -51,8 +51,8 @@ The Decision Fatigue Reducer is an AI-enhanced web application designed to help 
 
 ### Prerequisites
 
-- Node.js and npm installed on your machine.
-- A Supabase account for backend services.
+- **Node.js and npm**: Ensure you have Node.js and npm installed on your machine.
+- **Supabase Account**: Create a Supabase account for backend services.
 
 ### Installation
 
@@ -71,7 +71,16 @@ The Decision Fatigue Reducer is an AI-enhanced web application designed to help 
    - Create a new project on Supabase.
    - Set up authentication and database tables as per the project requirements.
 
-4. **Run the app**:
+4. **Environment Variables**:
+   - Create a `.env` file in the root directory.
+   - Add your Supabase and OpenRouter API keys:
+     ```
+     SUPABASE_URL=your_supabase_url
+     SUPABASE_ANON_KEY=your_supabase_anon_key
+     OPENROUTER_API_KEY=your_openrouter_api_key
+     ```
+
+5. **Run the app**:
    - **Development**: 
      ```bash
      npm run dev
@@ -85,15 +94,25 @@ The Decision Fatigue Reducer is an AI-enhanced web application designed to help 
      npm run serve
      ```
 
-5. **Run the Node.js Server**:
+6. **Run the Node.js Server**:
    - Start the server to handle API requests:
      ```bash
      node server.js
      ```
 
-6. **Deploy**:
-   - Frontend: Deploy to Vercel.
-   - Backend: Managed via Supabase.
+## Deployment
+
+### Deploying to Vercel
+
+1. **Connect to Vercel**:
+   - Push your code to a GitHub repository.
+   - Connect your repository to Vercel.
+
+2. **Environment Variables**:
+   - Set up environment variables in Vercel for `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `OPENROUTER_API_KEY`.
+
+3. **Deploy**:
+   - Vercel will automatically deploy your project when you push changes to the connected GitHub repository.
 
 ## API Endpoints
 
