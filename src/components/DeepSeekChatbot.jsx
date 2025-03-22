@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import { FaRobot } from 'react-icons/fa';
 
 const fetchChatResponse = async (message) => {
   try {
@@ -8,7 +9,11 @@ const fetchChatResponse = async (message) => {
       body: JSON.stringify({ message })
     });
     const data = await response.json();
-    return data.reply;
+    let cleanedReply = data.reply.replace(/\\boxed\{(.+?)\}/g, '$1').replace(/\\text\{(.+?)\}/g, '$1');
+    if (cleanedReply.startsWith('"') && cleanedReply.endsWith('"')) {
+      cleanedReply = cleanedReply.slice(1, -1);
+    }
+    return cleanedReply;
   } catch (error) {
     console.error("Error fetching chat response:", error);
     return "Error fetching response.";
@@ -19,6 +24,10 @@ function DeepSeekChatbot() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const chatHistoryRef = useRef(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -37,32 +46,69 @@ function DeepSeekChatbot() {
     setLoading(false);
   };
 
+  const handleMouseDown = (e) => {
+    setIsDragging(true);
+    setStartX(e.pageX - chatHistoryRef.current.offsetLeft);
+    setScrollLeft(chatHistoryRef.current.scrollLeft);
+  };
+
+  const handleMouseLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const x = e.pageX - chatHistoryRef.current.offsetLeft;
+    const walk = (x - startX) * 2; // Scroll-fast
+    chatHistoryRef.current.scrollLeft = scrollLeft - walk;
+  };
+
   return (
-    <div className="chatbot bg-gray-800 rounded-lg shadow-md p-6 w-full max-w-md mx-auto">
-      <div className="chat-history overflow-y-auto max-h-64 mb-4">
-        {messages.map((msg, index) => (
-          <div key={index} className={`message ${msg.sender} mb-2`}>
-            <span className={`block p-2 rounded-lg ${msg.sender === 'user' ? 'bg-blue-500 text-white' : 'bg-gray-700 text-white'}`}>
-              {msg.text}
-            </span>
+    <div className="chatbot bg-gray-800 rounded-lg shadow-md p-6 w-full max-w-md mx-auto" style={{ height: '300px' }}>
+      <div className="flex flex-col justify-between h-full">
+        <div className={`flex items-center justify-center mb-4 transition-all duration-500 ${messages.length === 0 ? 'flex-grow' : ''}`}>
+          <FaRobot className={`text-blue-500 ${messages.length === 0 ? 'text-6xl' : 'text-2xl'} mr-2 transition-all`} />
+          <h2 className={`text-white ${messages.length === 0 ? 'text-4xl' : 'text-xl'} font-bold transition-all`}>Ask Chas</h2>
+        </div>
+        {messages.length > 0 && (
+          <div
+            className="chat-history overflow-hidden max-h-32 mb-4 cursor-grab flex-grow"
+            ref={chatHistoryRef}
+            onMouseDown={handleMouseDown}
+            onMouseLeave={handleMouseLeave}
+            onMouseUp={handleMouseUp}
+            onMouseMove={handleMouseMove}
+          >
+            {messages.slice(-2).map((msg, index) => (
+              <div key={index} className={`message ${msg.sender} mb-2`}>
+                <span className={`block p-2 rounded-lg ${msg.sender === 'user' ? 'bg-blue-500 text-white' : 'bg-gray-700 text-white'}`}>
+                  {msg.text}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="flex items-center">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask me anything..."
-          className="flex-grow p-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <button
-          onClick={handleSend}
-          className="ml-2 bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600 transition-transform transform hover:scale-105"
-          disabled={loading}
-        >
-          {loading ? "Thinking..." : "Send"}
-        </button>
+        )}
+        <div className="flex items-center">
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask me anything..."
+            className="flex-grow p-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            onClick={handleSend}
+            className="ml-2 bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600 transition-transform transform hover:scale-105"
+            disabled={loading}
+          >
+            {loading ? "Thinking..." : "Send"}
+          </button>
+        </div>
       </div>
     </div>
   );

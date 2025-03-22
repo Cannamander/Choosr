@@ -6,6 +6,7 @@ import { FaUtensils, FaDumbbell, FaTv, FaUserFriends, FaSpa, FaDice, FaCoins, Fa
 import { useNavigate } from 'react-router-dom';
 import { PreferencesContext } from '../context/PreferencesContext';
 import DeepSeekChatbot from './DeepSeekChatbot';
+import styled from 'styled-components';
 
 const categories = [
   { name: 'Food & Drink', icon: <FaUtensils /> },
@@ -15,6 +16,44 @@ const categories = [
   { name: 'Social & Communication', icon: <FaUserFriends /> },
   { name: 'Self-Care & Mental Wellness', icon: <FaSpa /> },
 ];
+
+const Card = styled.div`
+  background-color: #2d3748; /* Darker background for cohesion */
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  padding: 12px; /* Adjusted padding for smaller height */
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.3s;
+  height: 75px; /* Adjusted height to half */
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* Center content vertically */
+  align-items: center; /* Center content horizontally */
+  &:hover {
+    background-color: #1a202c;
+    transform: scale(1.05);
+  }
+  &.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`;
+
+const SpecialCard = styled(Card)`
+  background-color: ${({ color }) => color};
+`;
+
+const Icon = styled.div`
+  font-size: 36px; /* Adjusted for smaller height */
+  margin-bottom: 4px; /* Adjusted for smaller height */
+`;
+
+const Title = styled.h3`
+  font-size: 16px; /* Adjusted for smaller height */
+  font-weight: bold;
+  color: white;
+`;
 
 function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -207,59 +246,34 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
       <h2 className="text-3xl font-bold mb-6">Choos-O-Matic</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-4xl">
         {/* Category Cards */}
-        {categories.map(({ name, icon }) => {
-          const filteredOptions = preferences[name]?.has(name) ? [name] : [];
-          console.log(`Filtered options for ${name}:`, filteredOptions);
-
-          return (
-            <div
-              key={name}
-              className={`relative bg-gray-800 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-gray-700 transition-transform transform hover:scale-105 ${
-                lockedCategories.includes(name) ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
-              onClick={() => !lockedCategories.includes(name) && handleCategoryClick(name)}
-              title={renderTooltip(name)}
-            >
-              <div className="flex flex-col items-center justify-center h-full">
-                <div className="text-4xl mb-2">{icon}</div>
-                <h3 className="text-xl font-semibold">{name}</h3>
-              </div>
-              {lockedCategories.includes(name) && (
-                <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
-              )}
-            </div>
-          );
-        })}
-
-        {/* Centered Special Cards */}
-        <div className="flex justify-center w-full col-span-full">
-          {/* Roulette Card */}
-          <div
-            className={`bg-blue-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-blue-600 transition-transform transform hover:scale-105 ${
-              lockedCategories.includes('Roulette') ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-            onClick={() => !lockedCategories.includes('Roulette') && handleRoulette()}
-            title={renderTooltip('Roulette')}
+        {categories.map((category, index) => (
+          <Card
+            key={index}
+            className={lockedCategories.includes(category.name) ? 'locked' : ''}
+            onClick={() => !lockedCategories.includes(category.name) && handleCategoryClick(category.name)}
+            title={renderTooltip(category.name)}
           >
-            <FaDice className="text-4xl mb-2 mx-auto" />
-            <h3 className="text-xl font-semibold">Roulette</h3>
-            {lockedCategories.includes('Roulette') && (
+            <Icon>{category.icon}</Icon>
+            <Title>{category.name}</Title>
+            {lockedCategories.includes(category.name) && (
               <FaCheckCircle className="absolute top-2 right-2 text-green-500 text-2xl" />
             )}
-          </div>
+          </Card>
+        ))}
 
-          {/* DeepSeek Chatbot Card */}
+        {/* Special Cards */}
+        <SpecialCard color="#3182ce"> {/* Blue for Roulette */}
+          <Icon><FaDice /></Icon>
+          <Title>Roulette</Title>
+        </SpecialCard>
+
+        <SpecialCard color="#38a169"> {/* Green for Coin Toss */}
+          <Icon><FaCoins /></Icon>
+          <Title>Coin Toss</Title>
+        </SpecialCard>
+
+        <div className="col-span-full">
           <DeepSeekChatbot />
-
-          {/* Coin Toss Card */}
-          <div
-            className="bg-green-500 rounded-lg shadow-md p-6 text-center cursor-pointer hover:bg-green-600 transition-transform transform hover:scale-105 ml-6"
-            onClick={handleCoinToss}
-            title={renderTooltip('Coin Toss')}
-          >
-            <FaCoins className="text-4xl mb-2 mx-auto" />
-            <h3 className="text-xl font-semibold">Coin Toss</h3>
-          </div>
         </div>
       </div>
       {showModal && (
