@@ -54,8 +54,14 @@ app.post('/api/chat', async (req, res) => {
     });
 
     const data = await response.json();
-    console.log('API Response:', data);
+    console.log('API Response:', JSON.stringify(data, null, 2)); // Log the full API response
 
+    // Log the message object
+    if (data.choices && data.choices[0]) {
+      console.log('Message Object:', JSON.stringify(data.choices[0].message, null, 2));
+    }
+
+    // Extract the message content
     let reply = data.choices && data.choices[0]?.message?.content;
 
     if (reply) {
