@@ -63,6 +63,7 @@ function DeepSeekChatbot() {
       setMessages((prevMessages) => [...prevMessages, { sender: 'bot', text: reply }]);
     } catch (error) {
       console.error('Error querying OpenRouter:', error);
+      setMessages((prevMessages) => [...prevMessages, { sender: 'bot', text: "Error fetching response." }]);
     }
 
     setInput('');
