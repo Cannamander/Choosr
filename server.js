@@ -1,6 +1,8 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
 const app = express();
 const port = 5000;
 
@@ -16,28 +18,38 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const MODEL = 'deepseek/deepseek-r1-zero:free';
 
-async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const fetch = (await import('node-fetch')).default;
-      const response = await fetch(url, options);
-      if (response.ok) {
-        return response;
-      }
-      console.log(`Attempt ${i + 1} failed: ${response.statusText}`);
-    } catch (error) {
-      console.log(`Attempt ${i + 1} failed: ${error.message}`);
-    }
-    await new Promise(res => setTimeout(res, delay));
-  }
-  throw new Error('All retry attempts failed');
+// Load the system message from a file
+const systemMessagePath = path.join(__dirname, 'prompts', 'systemMessage.txt');
+let systemMessage = '';
+
+try {
+  systemMessage = fs.readFileSync(systemMessagePath, 'utf8');
+  console.log('System message loaded:', systemMessage);
+} catch (error) {
+  console.error('Error loading system message:', error);
 }
 
 app.post('/api/chat', async (req, res) => {
   console.log('Received request:', req.body);
 
+  const isSystemMessage = req.body.message === 'system';
+  const messages = isSystemMessage
+    ? [{ role: "system", content: systemMessage }]
+    : [
+        { role: "system", content: systemMessage },
+        { role: "user", content: req.body.message }
+      ];
+
+  console.log('Sending messages:', JSON.stringify(messages, null, 2)); // Log the messages being sent
+
+  // Log the system message specifically
+  if (isSystemMessage) {
+    console.log('System message being sent:', systemMessage);
+  }
+
   try {
-    const response = await fetchWithRetry(OPENROUTER_ENDPOINT, {
+    const fetch = (await import('node-fetch')).default;
+    const response = await fetch(OPENROUTER_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -47,28 +59,29 @@ app.post('/api/chat', async (req, res) => {
       },
       body: JSON.stringify({
         model: MODEL,
-        messages: [
-          { role: "user", content: req.body.message }
-        ]
+        messages: messages
       })
     });
 
     const data = await response.json();
     console.log('API Response:', JSON.stringify(data, null, 2)); // Log the full API response
 
-    // Log the message object
     if (data.choices && data.choices[0]) {
       console.log('Message Object:', JSON.stringify(data.choices[0].message, null, 2));
     }
 
-    // Extract the message content
-    let reply = data.choices && data.choices[0]?.message?.content;
+    if (isSystemMessage) {
+      // Do not send the AI's response to the system message back to the client
+      res.json({ reply: "System message processed." });
+    } else {
+      let reply = data.choices && data.choices[0]?.message?.content;
 
-    if (reply) {
-      reply = reply.replace(/\\boxed\{([^}]+)\}/g, '$1').replace(/\\text\{([^}]+)\}/g, '$1');
+      if (reply) {
+        reply = reply.replace(/\\boxed\{([^}]+)\}/g, '$1').replace(/\\text\{([^}]+)\}/g, '$1');
+      }
+
+      res.json({ reply: reply || "I'm not sure how to respond to that." });
     }
-
-    res.json({ reply: reply || "I'm not sure how to respond to that." });
   } catch (error) {
     console.error('Error processing request:', error);
     res.status(503).json({ error: 'Service Unavailable. Please try again later.' });
@@ -77,4 +90,4 @@ app.post('/api/chat', async (req, res) => {
 
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
-}); 
+});

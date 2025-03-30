@@ -107,6 +107,25 @@ function CategorySelection({ onSelectCategory, onSelectionUnlock }) {
     };
   }, []);
 
+  useEffect(() => {
+    const sendSystemMessage = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'system' }) // Send a special keyword to trigger system message
+        });
+
+        const data = await response.json();
+        console.log('System Message Response:', data);
+      } catch (error) {
+        console.error('Error sending system message:', error);
+      }
+    };
+
+    sendSystemMessage();
+  }, []);
+
   const handleCategoryClick = (category) => {
     if (lockedCategories.includes(category)) {
       console.log(`Category ${category} is locked.`);

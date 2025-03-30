@@ -16,7 +16,22 @@ const fetchChatResponse = async (message) => {
     const data = await response.json();
     console.log('Client Received:', data);
 
-    let cleanedReply = data.reply.replace(/\\boxed\{([^}]+)\}/g, '$1').replace(/\\text\{([^}]+)\}/g, '$1');
+    let cleanedReply = data.reply
+      .replace(/\\boxed\{([^}]*)\}/g, '$1') // Extract content from boxed, even if empty
+      .replace(/\\text\{([^}]+)\}/g, '$1')
+      .replace(/\\n/g, ' ') // Replace newline characters with spaces
+      .replace(/\s+/g, ' ') // Replace multiple spaces with a single space
+      .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2') // Convert fractions
+      .replace(/\\sqrt\{([^}]+)\}/g, 'sqrt($1)') // Convert square roots
+      .replace(/\$\$/g, '') // Remove LaTeX math delimiters
+      .replace(/\$/g, '') // Remove single dollar signs
+      .trim(); // Trim leading and trailing spaces
+
+    if (!cleanedReply) {
+      // If the cleaned reply is empty, use the reasoning or other content
+      cleanedReply = data.choices[0]?.message?.reasoning || "No content available.";
+    }
+
     if (cleanedReply.startsWith('"') && cleanedReply.endsWith('"')) {
       cleanedReply = cleanedReply.slice(1, -1);
     }
