@@ -4,7 +4,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const app = express();
-const port = 5000;
+const port = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
@@ -88,6 +88,21 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+app.get('/api/example', (req, res) => {
+  res.status(200).json({ key: 'value' });
+});
+
+app.get('/api/error', (req, res) => {
+  res.status(500).json({ error: 'This is a simulated error.' });
+});
+
+app.post('/api/data', (req, res) => {
+  const newData = req.body;
+  res.status(201).json(newData);
+});
+
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);
 });
+
+module.exports = app; // Export the app for testing
