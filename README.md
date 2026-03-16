@@ -145,6 +145,4 @@ This project is licensed under the MIT License.
 2. **Configure Authentication**: Enable only email sign-in method.
 3. **Integrate with React**: Use the Supabase client in your React app to handle email authentication.
 
-## Contact
 
-For any questions or support, please contact [Your Name] at [your-email@example.com].
