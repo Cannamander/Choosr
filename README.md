@@ -72,12 +72,12 @@ The Decision Fatigue Reducer is an AI-enhanced web application designed to help 
    - Set up authentication and database tables as per the project requirements.
 
 4. **Environment Variables**:
-   - Create a `.env` file in the root directory.
-   - Add your Supabase and OpenRouter API keys:
+   - Copy `.env.example` to `.env` in the root directory.
+   - Add your Supabase and OpenRouter API keys (never commit `.env`):
      ```
-     SUPABASE_URL=your_supabase_url
-     SUPABASE_ANON_KEY=your_supabase_anon_key
      OPENROUTER_API_KEY=your_openrouter_api_key
+     VITE_SUPABASE_URL=your_supabase_url
+     VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
      ```
 
 5. **Run the app**:
@@ -109,7 +109,7 @@ The Decision Fatigue Reducer is an AI-enhanced web application designed to help 
    - Connect your repository to Vercel.
 
 2. **Environment Variables**:
-   - Set up environment variables in Vercel for `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `OPENROUTER_API_KEY`.
+   - Set up environment variables in Vercel for `OPENROUTER_API_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
 
 3. **Deploy**:
    - Vercel will automatically deploy your project when you push changes to the connected GitHub repository.
